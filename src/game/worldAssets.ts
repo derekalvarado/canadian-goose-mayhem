@@ -193,7 +193,11 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
   { assetId: "oldtown.oval-inlay", label: "Oval plaza paving inlay", category: "ground", halfWidth: 13.76, halfDepth: 8, colliders: [], warnForOverlap: false },
   { assetId: "oldtown.light-span", label: "Old Town festoon span", category: "lighting", halfWidth: 0.1, halfDepth: 8.1, colliders: [], warnForOverlap: false },
   { assetId: "plaza.corner-market-building", label: "Corner market building", category: "architecture", halfWidth: 7.8, halfDepth: 6.8, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 7.25, halfDepth: 6.1 }], occludesCamera: true, blocksSight: true },
-  { assetId: "plaza.goose-fountain", label: "Goose fountain", category: "landmark", halfWidth: 3.45, halfDepth: 3.45, colliders: [{ shape: "circle", x: 0, z: 0, radius: 3.35 }] },
+  { assetId: "plaza.goose-fountain", label: "Goose fountain", category: "landmark", halfWidth: 3.1, halfDepth: 3.55, colliders: [
+    { shape: "circle", x: 0, z: 0, radius: 3.0 },
+    { shape: "circle", x: 0, z: 0.72, radius: 2.75 },
+    { shape: "circle", x: 0, z: -0.72, radius: 2.75 },
+  ] },
   { assetId: "plaza.splash-pad", label: "Splash pad", category: "landmark", halfWidth: 4.9, halfDepth: 4.9, colliders: [], activeTarget: { initialActive: true } },
   { assetId: "plaza.play-area", label: "Play area", category: "landmark", halfWidth: 6.75, halfDepth: 3.25, colliders: [
     { shape: "box", x: 0, z: -3, halfWidth: 6.5, halfDepth: 0.25 },

@@ -1,5 +1,6 @@
 import { createBikeRack } from "./BikeRackView.ts";
 import { createGasMeterBank } from "./GasMeterBankView.ts";
+import { createGooseFountain } from "./GooseFountainView.ts";
 import { createCoffeeChair, createCoffeeTable } from "./CoffeeFurnitureView.ts";
 import { createBistroSet } from "./PlazaBistroView.ts";
 import { createOldTownPaving, createTownBench, createTownBed, createTownLamp, createTownLights, createTownFireplace, createTownStage, createTownBlock, createTownInlay } from "./OldTownViews.ts";
@@ -13,7 +14,6 @@ import { TrashCanView } from "./TrashCanView.ts";
 import { BreweryTankView } from "./BreweryTankView.ts";
 import { createCoopersmith } from "./CoopersmithView.ts";
 import {
-  FOUNTAIN_RADIUS,
   PAVILION_SIZE,
   PLAY_AREA_SIZE,
   PLAZA_GROUP_COLLIDERS,
@@ -113,133 +113,6 @@ function createStraightCurb(): THREE.Group {
   const group = new THREE.Group();
   // Top aligns with the sidewalk while the road rests 0.15 m below it.
   group.add(box(8, 0.15, 0.32, PALETTE.plaza.concrete, 0, -0.075, 0));
-  return group;
-}
-
-function createRock(x: number, y: number, z: number, radius: number, color: number): THREE.Mesh {
-  const rock = finishMesh(new THREE.Mesh(
-    new THREE.DodecahedronGeometry(radius, 0),
-    toonMaterial(color),
-  ));
-  rock.position.set(x, y, z);
-  rock.scale.set(1.15, 0.72, 0.92);
-  rock.rotation.set(-0.1, x * 0.37 + z * 0.2, 0.08);
-  return rock;
-}
-
-
-function createBronzeGoose(): THREE.Group {
-  const goose = new THREE.Group();
-  goose.name = "landing goose fountain statue";
-  goose.userData.visualDetailTier = 6;
-  goose.userData.pose = "landing";
-  const bronze = toonMaterial(PALETTE.plaza.bronze);
-
-  const body = finishMesh(new THREE.Mesh(new THREE.SphereGeometry(0.52, 24, 16), bronze));
-  body.scale.set(0.7, 0.72, 1.3);
-  body.position.set(0, 0.68, 0);
-  body.rotation.x = -0.25;
-  goose.add(body);
-
-  const neckCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.78, -0.3),
-    new THREE.Vector3(0, 1.05, -0.5),
-    new THREE.Vector3(0, 1.42, -0.46),
-    new THREE.Vector3(0, 1.62, -0.7),
-  ]);
-  goose.add(finishMesh(new THREE.Mesh(new THREE.TubeGeometry(neckCurve, 24, 0.12, 10), bronze)));
-
-  const head = finishMesh(new THREE.Mesh(new THREE.SphereGeometry(0.2, 18, 12), bronze));
-  head.scale.set(0.9, 0.9, 1.15);
-  head.position.set(0, 1.65, -0.76);
-  goose.add(head);
-
-  const bill = finishMesh(new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.42, 8), bronze));
-  bill.position.set(0, 1.62, -1.02);
-  bill.rotation.x = -Math.PI / 2;
-  goose.add(bill);
-
-  for (const side of [-1, 1] as const) {
-    const wing = new THREE.Group();
-    wing.name = "curved landing wing";
-    wing.position.set(side * 0.42, 0.9, 0.1);
-    wing.rotation.z = side * -0.18;
-
-    const shoulder = finishMesh(new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 12), bronze));
-    shoulder.scale.set(0.58, 0.72, 0.78);
-    shoulder.position.set(side * 0.2, 0.02, 0);
-    wing.add(shoulder);
-
-    const primary = finishMesh(new THREE.Mesh(new THREE.SphereGeometry(0.7, 20, 12), bronze));
-    primary.scale.set(0.34, 0.2, 1.18);
-    primary.position.set(side * 0.47, -0.18, 0.18);
-    primary.rotation.set(-0.24, 0, side * -0.5);
-    wing.add(primary);
-
-    const secondary = finishMesh(new THREE.Mesh(new THREE.SphereGeometry(0.52, 18, 12), bronze));
-    secondary.scale.set(0.3, 0.16, 0.94);
-    secondary.position.set(side * 0.85, -0.43, 0.31);
-    secondary.rotation.set(-0.2, 0, side * -0.78);
-    wing.add(secondary);
-
-    for (const [index, featherY] of [0, -0.16, -0.3].entries()) {
-      const feather = finishMesh(new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), bronze));
-      feather.scale.set(0.2, 0.11, 0.62);
-      feather.position.set(side * (0.98 + index * 0.12), featherY - 0.39, 0.47 + index * 0.06);
-      feather.rotation.set(-0.17, 0, side * (-0.9 - index * 0.1));
-      wing.add(feather);
-    }
-    goose.add(wing);
-  }
-
-  goose.rotation.y = -0.52;
-  return goose;
-}
-
-function createFountain(): THREE.Group {
-  const group = new THREE.Group();
-
-  const basin = finishMesh(new THREE.Mesh(
-    new THREE.CylinderGeometry(FOUNTAIN_RADIUS, FOUNTAIN_RADIUS, 0.62, 10),
-    toonMaterial(PALETTE.plaza.concrete),
-  ));
-  basin.position.y = 0.31;
-  group.add(basin);
-
-  const water = finishMesh(new THREE.Mesh(
-    new THREE.CircleGeometry(FOUNTAIN_RADIUS - 0.52, 40),
-    toonMaterial(PALETTE.plaza.water),
-  ), false);
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = 0.635;
-  group.add(water);
-
-  const rim = finishMesh(new THREE.Mesh(
-    new THREE.RingGeometry(FOUNTAIN_RADIUS - 0.5, FOUNTAIN_RADIUS + 0.03, 10),
-    toonMaterial(PALETTE.plaza.sandstone, { side: THREE.DoubleSide }),
-  ));
-  rim.rotation.x = -Math.PI / 2;
-  rim.position.y = 0.68;
-  group.add(rim);
-
-  group.add(
-    createRock(-0.5, 1.28, 0.05, 1.45, PALETTE.plaza.sandstone),
-    createRock(0.72, 0.98, 0.38, 1.08, PALETTE.earth.pathShade),
-    createRock(-0.85, 0.86, -0.9, 0.95, PALETTE.plaza.paverDark),
-  );
-
-  const statue = createBronzeGoose();
-  statue.position.set(-0.45, 2.22, -0.05);
-  statue.scale.setScalar(1.42);
-  statue.userData.scaleComparedToFish = 1.42;
-  group.add(statue);
-
-  const streamMaterial = toonMaterial(PALETTE.plaza.waterLight);
-  for (const [x, z, height] of [[-1.28, 0.1, 0.74], [0.42, 0.9, 0.58], [-0.72, -0.86, 0.48]] as const) {
-    const stream = finishMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, height, 8), streamMaterial), false);
-    stream.position.set(x, 0.68 + height / 2, z);
-    group.add(stream);
-  }
   return group;
 }
 
@@ -1066,7 +939,7 @@ export class PlazaWorld extends THREE.Group {
   constructor(layout: PlazaLayout = CANONICAL_PLAZA_LAYOUT) {
     super();
     const contents: Record<PlazaGroupId, THREE.Group> = {
-      "plaza.goose-fountain": createFountain(),
+      "plaza.goose-fountain": createGooseFountain(),
       "plaza.splash-pad": createSplashPad(),
       "plaza.play-area": createPlayArea(),
       "plaza.pavilion-stage": createPavilion(this.occlusionFadeGroups),
@@ -1143,7 +1016,7 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
     case "street.curb-straight": return createStraightCurb();
     case "plaza.building-frontage": return createLongSideBuildings(groups, instanceId, true);
     case "plaza.corner-market-building": return createCornerMarketBuilding(groups, instanceId);
-    case "plaza.goose-fountain": return createFountain();
+    case "plaza.goose-fountain": return createGooseFountain();
     case "plaza.splash-pad": return createSplashPad();
     case "plaza.splash-faucet": return createSplashFaucet();
     case "prop.beer-can": return createBeerCan();
