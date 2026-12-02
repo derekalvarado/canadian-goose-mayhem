@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 26,
+  "canonicalRevision": 27,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -761,7 +761,7 @@
           "assetId": "gameplay.shop-entrance",
           "label": "Coffee shop entrance",
           "transform": {
-            "x": -10,
+            "x": 19.75,
             "y": 0,
             "z": 14.22,
             "rotationY": 3.141592653589793
@@ -1789,7 +1789,7 @@
       "toInstanceId": "plaza.shop-entrance",
       "triggerRadius": 0.72,
       "targetPosition": {
-        "x": -10,
+        "x": 19.75,
         "y": 0,
         "z": 13.05
       },
