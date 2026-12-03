@@ -388,6 +388,7 @@ export class Game {
         }
         if (event.type === "objective-completed") this.celebrateTask(event.objectiveId);
         if (event.type === "device-state-changed" && event.active && this.simulation.world.entities.find((entity) => entity.id === event.targetId)?.tags.includes("bell")) this.audio.playBell();
+        if (event.type === "device-state-changed" && event.active && this.simulation.world.entities.find((entity) => entity.id === event.targetId)?.tags.includes("piano")) this.audio.playPianoChord();
         if (event.type === "order-called") this.audio.playOrderCalled();
         if (event.type === "instrument-twanged") this.audio.playTwang();
         if (event.type === "dog-barked") {

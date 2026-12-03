@@ -42,6 +42,7 @@ import { createCafeBanquette, createCondimentBar, createMarketShelf, createPastr
 import { createGalleryColumn, createGalleryCutawayWall, createGalleryFloor, createGalleryFrontDoor, createGalleryTaupeDivider, createGalleryWall, type GalleryCutawayStyle, type GalleryWallTone } from "./GalleryRoomView.ts";
 import { createGalleryAbstractPainting, createGalleryArtShelf, createGalleryBlackGridShelf, createGalleryCardBin, createGalleryCheckoutCounter, createGalleryHangingQuilt, createGalleryJewelryCase, createGalleryLandscapePainting, createGalleryLowJewelryCase, createGalleryPedestal, createGallerySalonCluster, createGalleryScarfRack, createTrimbleMuralPanel } from "./GalleryFurnitureView.ts";
 import { createBlownGlassSculpture, createCeramicVase, createDoNotTouchSign, createGooseSculpture, createTerracottaPot, createTurnedWoodBowl } from "./GalleryPropsView.ts";
+import { createAcornLamp, createPianoBench, createStreetPiano, createTrimbleArchway, createTrimbleArtisansFacade, createTrimbleBrickPath, createTrimbleMuralWall, createTrimbleSkybridge } from "./TrimbleAlleyView.ts";
 
 
 
@@ -928,6 +929,14 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
     case "gallery.wood-bowl": return createTurnedWoodBowl();
     case "gallery.goose-sculpture": return createGooseSculpture();
     case "gallery.do-not-touch-sign": return createDoNotTouchSign();
+    case "oldtown.street-piano": return createStreetPiano();
+    case "oldtown.piano-bench": return createPianoBench();
+    case "oldtown.trimble-brick-path": return createTrimbleBrickPath();
+    case "oldtown.trimble-skybridge": return registerCoffeeOcclusion(createTrimbleSkybridge(), groups, instanceId);
+    case "oldtown.trimble-archway": return registerCoffeeOcclusion(createTrimbleArchway(), groups, instanceId);
+    case "oldtown.trimble-artisans-facade": return registerCoffeeOcclusion(createTrimbleArtisansFacade(), groups, instanceId);
+    case "oldtown.trimble-mural-wall": return registerCoffeeOcclusion(createTrimbleMuralWall(), groups, instanceId);
+    case "oldtown.acorn-lamp": return createAcornLamp();
     case "street.sidewalk-tile": return createStreetTile(PALETTE.plaza.concrete, 0);
     case "street.road-tile": return createStreetTile(PALETTE.stone.dark, -0.15);
     case "street.curb-straight": return createStraightCurb();

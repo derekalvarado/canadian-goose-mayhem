@@ -107,6 +107,21 @@ export class GameAudio {
     this.tones([[1568, 0, 1.1], [2350, 0, 0.6], [3136, 0, 0.35]], 0.09, "sine");
   }
 
+  private pianoChordIndex = 0;
+
+  /** A playful upright-piano chord when the goose pecks a Pianos About Town street piano. */
+  playPianoChord(): void {
+    const chords: readonly (readonly number[])[] = [
+      [261.63, 329.63, 392.0, 523.25],
+      [349.23, 440.0, 523.25, 659.25],
+      [293.66, 369.99, 440.0, 587.33],
+      [392.0, 493.88, 587.33, 783.99],
+    ];
+    const chord = chords[this.pianoChordIndex % chords.length];
+    this.pianoChordIndex += 1;
+    this.tones(chord.map((freq, idx) => [freq, idx * 0.032, 0.72] as const), 0.11, "triangle");
+  }
+
   /** A short "order up" pair of notes when the barista calls out an order. */
   playOrderCalled(): void {
     this.tones([[659, 0, 0.25], [523, 0.16, 0.35]], 0.07, "sine");

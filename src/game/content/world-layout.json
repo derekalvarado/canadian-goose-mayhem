@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 30,
+  "canonicalRevision": 31,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -772,9 +772,9 @@
           "assetId": "gameplay.shop-entrance",
           "label": "Trimble Court Artisans entrance",
           "transform": {
-            "x": -11,
+            "x": -22,
             "y": 0,
-            "z": -16.65,
+            "z": -36.5,
             "rotationY": 0
           }
         },
@@ -1096,12 +1096,94 @@
             "z": 21.75,
             "rotationY": 0
           }
+        },
+        {
+          "id": "oldtown.trimble.path-0",
+          "assetId": "oldtown.trimble-brick-path",
+          "label": "Trimble Court brick path north",
+          "transform": { "x": -22, "y": 0, "z": -20.5, "rotationY": 0 }
+        },
+        {
+          "id": "oldtown.trimble.path-1",
+          "assetId": "oldtown.trimble-brick-path",
+          "label": "Trimble Court brick path mid",
+          "transform": { "x": -22, "y": 0, "z": -28.5, "rotationY": 0 }
+        },
+        {
+          "id": "oldtown.trimble.path-2",
+          "assetId": "oldtown.trimble-brick-path",
+          "label": "Trimble Court brick path south",
+          "transform": { "x": -22, "y": 0, "z": -36.5, "rotationY": 0 }
+        },
+        {
+          "id": "oldtown.trimble.skybridge",
+          "assetId": "oldtown.trimble-skybridge",
+          "label": "Trimble Court glass skybridge",
+          "transform": { "x": -22, "y": 0, "z": -18.5, "rotationY": 0 }
+        },
+        {
+          "id": "oldtown.trimble.archway",
+          "assetId": "oldtown.trimble-archway",
+          "label": "Trimble Court dragonfly archway",
+          "transform": { "x": -22, "y": 0, "z": -25.0, "rotationY": 0 }
+        },
+        {
+          "id": "oldtown.trimble.mural-wall",
+          "assetId": "oldtown.trimble-mural-wall",
+          "label": "Old Town alley mural wall",
+          "transform": { "x": -18.4, "y": 0, "z": -29.8, "rotationY": -1.5707963267948966 }
+        },
+        {
+          "id": "oldtown.trimble.piano",
+          "assetId": "oldtown.street-piano",
+          "label": "Pianos About Town painted piano",
+          "transform": { "x": -19.35, "y": 0, "z": -29.8, "rotationY": -1.5707963267948966 }
+        },
+        {
+          "id": "oldtown.trimble.piano-bench",
+          "assetId": "oldtown.piano-bench",
+          "label": "Painted piano bench",
+          "transform": { "x": -20.2, "y": 0, "z": -29.8, "rotationY": -1.5707963267948966 }
+        },
+        {
+          "id": "oldtown.trimble.artisans-facade",
+          "assetId": "oldtown.trimble-artisans-facade",
+          "label": "Trimble Court Artisans storefront",
+          "transform": { "x": -22, "y": 0, "z": -39.5, "rotationY": 0 }
+        },
+        {
+          "id": "oldtown.trimble.lamp-0",
+          "assetId": "oldtown.acorn-lamp",
+          "label": "Trimble acorn lamp NW",
+          "transform": { "x": -24.8, "y": 0, "z": -21.8, "rotationY": 1.5707963267948966 }
+        },
+        {
+          "id": "oldtown.trimble.lamp-1",
+          "assetId": "oldtown.acorn-lamp",
+          "label": "Trimble acorn lamp NE",
+          "transform": { "x": -19.2, "y": 0, "z": -21.8, "rotationY": -1.5707963267948966 }
+        },
+        {
+          "id": "oldtown.trimble.lamp-2",
+          "assetId": "oldtown.acorn-lamp",
+          "label": "Trimble acorn lamp SW",
+          "transform": { "x": -24.8, "y": 0, "z": -31.8, "rotationY": 1.5707963267948966 }
+        },
+        {
+          "id": "oldtown.trimble.lamp-3",
+          "assetId": "oldtown.acorn-lamp",
+          "label": "Trimble acorn lamp SE",
+          "transform": { "x": -19.2, "y": 0, "z": -34.2, "rotationY": -1.5707963267948966 }
         }
       ],
       "controlLinks": [
         {
           "controllerId": "plaza.splash-faucet",
           "targetId": "plaza.splash-pad"
+        },
+        {
+          "controllerId": "oldtown.trimble.piano",
+          "targetId": "oldtown.trimble.piano"
         }
       ],
       "cameraTracks": [
@@ -2223,9 +2305,9 @@
       "toInstanceId": "plaza.gallery-entrance",
       "triggerRadius": 0.72,
       "targetPosition": {
-        "x": -11,
+        "x": -22,
         "y": 0,
-        "z": -15.4
+        "z": -35.2
       },
       "targetHeading": 0
     }
