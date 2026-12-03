@@ -227,7 +227,7 @@ export class Game {
     this.transitionCurtain.className = "area-transition-curtain";
     document.querySelector("#game-shell")?.append(this.transitionCurtain);
 
-    this.scene.background = new THREE.Color(PALETTE.atmosphere.sky);
+    this.updateSceneBackdrop();
     this.goose2.name = "goose-2";
     this.goose2.visible = false;
     this.scene.add(this.world, this.goose, this.goose2);
@@ -311,9 +311,15 @@ export class Game {
   }
 
   private useAreaCameraTrack(): void {
+    this.updateSceneBackdrop();
     const tracks = this.worldArea.cameraTracks;
     this.cameraTrack = tracks?.length ? new CameraTrackDirector(tracks) : undefined;
     if (!this.cameraTrack) this.setCameraZoom(1);
+  }
+
+  private updateSceneBackdrop(): void {
+    const color = this.worldArea.id === COFFEE_SHOP_AREA_ID ? PALETTE.coffee.backdrop : PALETTE.atmosphere.sky;
+    this.scene.background = new THREE.Color(color);
   }
 
   private readonly animate = (): void => {

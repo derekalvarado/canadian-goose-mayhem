@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 27,
+  "canonicalRevision": 28,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -1169,6 +1169,68 @@
           "playable": true
         }
       ],
+      "cameraTracks": [
+        {
+          "id": "kitchen",
+          "label": "Kitchen track",
+          "points": [
+            {
+              "x": 1.5,
+              "y": 11.2,
+              "z": -1.8,
+              "zoom": 1.05
+            },
+            {
+              "x": 2.2,
+              "y": 11.2,
+              "z": -4.2,
+              "zoom": 1.05
+            }
+          ],
+          "zone": [
+            {
+              "x": -9.5,
+              "z": -14.5
+            },
+            {
+              "x": 0.2,
+              "z": -14.5
+            },
+            {
+              "x": 0.2,
+              "z": -6.8
+            },
+            {
+              "x": -9.5,
+              "z": -6.8
+            }
+          ]
+        },
+        {
+          "id": "cafe",
+          "label": "Main café track",
+          "points": [
+            {
+              "x": 3.5,
+              "y": 11.8,
+              "z": 10.2,
+              "zoom": 0.92
+            },
+            {
+              "x": 9.2,
+              "y": 11.6,
+              "z": 10.2,
+              "zoom": 0.92
+            },
+            {
+              "x": 12.2,
+              "y": 11.8,
+              "z": 6.2,
+              "zoom": 0.92
+            }
+          ]
+        }
+      ],
       "instances": [
         {
           "id": "coffee.floor",
@@ -1195,7 +1257,7 @@
         {
           "id": "coffee.wall-west",
           "assetId": "coffee.wall-side",
-          "label": "West brick wall",
+          "label": "West plaster wall",
           "transform": {
             "x": -9,
             "y": 0,
@@ -1205,8 +1267,8 @@
         },
         {
           "id": "coffee.wall-east",
-          "assetId": "coffee.wall-side",
-          "label": "East brick wall",
+          "assetId": "coffee.wall-side-cutaway",
+          "label": "East cutaway wall",
           "transform": {
             "x": 9,
             "y": 0,
@@ -1216,8 +1278,8 @@
         },
         {
           "id": "coffee.wall-south-west",
-          "assetId": "coffee.wall-door-wing",
-          "label": "South wall west wing",
+          "assetId": "coffee.wall-storefront-cutaway",
+          "label": "South storefront west wing",
           "transform": {
             "x": -5.5,
             "y": 0,
@@ -1227,8 +1289,8 @@
         },
         {
           "id": "coffee.wall-south-east",
-          "assetId": "coffee.wall-door-wing",
-          "label": "South wall east wing",
+          "assetId": "coffee.wall-storefront-cutaway",
+          "label": "South storefront east wing",
           "transform": {
             "x": 5.5,
             "y": 0,
@@ -1250,9 +1312,9 @@
         {
           "id": "coffee.menu-board",
           "assetId": "coffee.wall-board",
-          "label": "Coffee menu board",
+          "label": "Explorado menu board",
           "transform": {
-            "x": 1.25,
+            "x": -2.4,
             "y": 0,
             "z": -6.72,
             "rotationY": 0
@@ -1278,6 +1340,105 @@
             "y": 0,
             "z": -1,
             "rotationY": 1.5707963267948966
+          }
+        },
+        {
+          "id": "coffee.pastry-case",
+          "assetId": "coffee.pastry-case",
+          "label": "Bakery pastry case",
+          "transform": {
+            "x": -6.4,
+            "y": 0,
+            "z": 2.9,
+            "rotationY": 1.5707963267948966
+          }
+        },
+        {
+          "id": "coffee.market-shelf",
+          "assetId": "coffee.market-shelf",
+          "label": "Explorado market shelf",
+          "transform": {
+            "x": -8.55,
+            "y": 0,
+            "z": 5.2,
+            "rotationY": 1.5707963267948966
+          }
+        },
+        {
+          "id": "coffee.condiment-bar",
+          "assetId": "coffee.condiment-bar",
+          "label": "Condiment and water station",
+          "transform": {
+            "x": 8.42,
+            "y": 0,
+            "z": -1.8,
+            "rotationY": -1.5707963267948966
+          }
+        },
+        {
+          "id": "coffee.banquette-1",
+          "assetId": "coffee.banquette",
+          "label": "North banquette west",
+          "transform": {
+            "x": 2.15,
+            "y": 0,
+            "z": -6.48,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "coffee.banquette-2",
+          "assetId": "coffee.banquette",
+          "label": "North banquette east",
+          "transform": {
+            "x": 5.8,
+            "y": 0,
+            "z": -6.48,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "coffee.plant-nw",
+          "assetId": "coffee.potted-plant",
+          "label": "Corner potted plant",
+          "transform": {
+            "x": -4.4,
+            "y": 0,
+            "z": -6.35,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "coffee.plant-se",
+          "assetId": "coffee.potted-plant",
+          "label": "Window potted plant",
+          "transform": {
+            "x": 8.15,
+            "y": 0,
+            "z": 5.95,
+            "rotationY": 0.7
+          }
+        },
+        {
+          "id": "coffee.plant-sw",
+          "assetId": "coffee.potted-plant",
+          "label": "Entry potted plant",
+          "transform": {
+            "x": -3.2,
+            "y": 0,
+            "z": 6.1,
+            "rotationY": 2.1
+          }
+        },
+        {
+          "id": "coffee.plant-east",
+          "assetId": "coffee.potted-plant",
+          "label": "Side potted plant",
+          "transform": {
+            "x": 8.25,
+            "y": 0,
+            "z": 0.2,
+            "rotationY": 1.3
           }
         },
         {
@@ -1351,7 +1512,7 @@
           "assetId": "coffee.radio",
           "label": "Café radio",
           "transform": {
-            "x": 8,
+            "x": 8.15,
             "y": 0,
             "z": -6.35,
             "rotationY": 0
@@ -1362,9 +1523,9 @@
           "assetId": "coffee.table",
           "label": "Table 1",
           "transform": {
-            "x": 1.8,
+            "x": 2.15,
             "y": 0,
-            "z": -3.9,
+            "z": -5.05,
             "rotationY": 0
           }
         },
@@ -1373,21 +1534,10 @@
           "assetId": "coffee.chair",
           "label": "Table 1 chair A",
           "transform": {
-            "x": 1.8,
+            "x": 2.15,
             "y": 0,
-            "z": -2.8,
+            "z": -3.95,
             "rotationY": 0
-          }
-        },
-        {
-          "id": "coffee.chair-1b",
-          "assetId": "coffee.chair",
-          "label": "Table 1 chair B",
-          "transform": {
-            "x": 1.8,
-            "y": 0,
-            "z": -5,
-            "rotationY": 3.141592653589793
           }
         },
         {
@@ -1395,9 +1545,9 @@
           "assetId": "coffee.table",
           "label": "Table 2",
           "transform": {
-            "x": 5.7,
+            "x": 5.8,
             "y": 0,
-            "z": -3.9,
+            "z": -5.05,
             "rotationY": 0
           }
         },
@@ -1406,21 +1556,10 @@
           "assetId": "coffee.chair",
           "label": "Table 2 chair A",
           "transform": {
-            "x": 5.7,
+            "x": 5.8,
             "y": 0,
-            "z": -2.8,
+            "z": -3.95,
             "rotationY": 0
-          }
-        },
-        {
-          "id": "coffee.chair-2b",
-          "assetId": "coffee.chair",
-          "label": "Table 2 chair B",
-          "transform": {
-            "x": 5.7,
-            "y": 0,
-            "z": -5,
-            "rotationY": 3.141592653589793
           }
         },
         {
@@ -1428,9 +1567,9 @@
           "assetId": "coffee.table",
           "label": "Table 3",
           "transform": {
-            "x": 1.8,
+            "x": 1.35,
             "y": 0,
-            "z": 1.2,
+            "z": 0.2,
             "rotationY": 0
           }
         },
@@ -1439,9 +1578,9 @@
           "assetId": "coffee.chair",
           "label": "Table 3 chair A",
           "transform": {
-            "x": 1.8,
+            "x": 1.35,
             "y": 0,
-            "z": 2.3,
+            "z": 1.3,
             "rotationY": 0
           }
         },
@@ -1450,9 +1589,9 @@
           "assetId": "coffee.chair",
           "label": "Table 3 chair B",
           "transform": {
-            "x": 1.8,
+            "x": 1.35,
             "y": 0,
-            "z": 0.1,
+            "z": -0.9,
             "rotationY": 3.141592653589793
           }
         },
@@ -1461,9 +1600,9 @@
           "assetId": "coffee.table",
           "label": "Table 4",
           "transform": {
-            "x": 5.7,
+            "x": 5.6,
             "y": 0,
-            "z": 1.2,
+            "z": 1.8,
             "rotationY": 0
           }
         },
@@ -1472,9 +1611,9 @@
           "assetId": "coffee.chair",
           "label": "Table 4 chair A",
           "transform": {
-            "x": 5.7,
+            "x": 5.6,
             "y": 0,
-            "z": 2.3,
+            "z": 2.9,
             "rotationY": 0
           }
         },
@@ -1483,9 +1622,9 @@
           "assetId": "coffee.chair",
           "label": "Table 4 chair B",
           "transform": {
-            "x": 5.7,
+            "x": 5.6,
             "y": 0,
-            "z": 0.1,
+            "z": 0.7,
             "rotationY": 3.141592653589793
           }
         },
@@ -1494,31 +1633,31 @@
           "assetId": "coffee.laptop",
           "label": "Laptop",
           "transform": {
-            "x": 1.8,
+            "x": 2.15,
             "y": 0.95,
-            "z": -4.3,
+            "z": -5.45,
             "rotationY": 0
           }
         },
         {
           "id": "coffee.mug-reader",
           "assetId": "coffee.mug",
-          "label": "Coffee mug",
+          "label": "Reader coffee mug",
           "transform": {
-            "x": 5.4,
+            "x": 5.5,
             "y": 0.95,
-            "z": -4.3,
+            "z": -5.45,
             "rotationY": 0
           }
         },
         {
           "id": "coffee.reader-plate",
           "assetId": "coffee.plate",
-          "label": "Plate",
+          "label": "Reader plate",
           "transform": {
-            "x": 5.98,
+            "x": 6.08,
             "y": 0.95,
-            "z": -4.22,
+            "z": -5.37,
             "rotationY": 0
           }
         },
@@ -1527,20 +1666,20 @@
           "assetId": "coffee.croissant",
           "label": "Croissant",
           "transform": {
-            "x": 5.98,
+            "x": 6.08,
             "y": 0.95,
-            "z": -4.22,
+            "z": -5.37,
             "rotationY": 0.4
           }
         },
         {
           "id": "coffee.mug-student",
           "assetId": "coffee.mug",
-          "label": "Coffee mug",
+          "label": "Student coffee mug",
           "transform": {
-            "x": 1.55,
+            "x": 1.1,
             "y": 0.95,
-            "z": 0.85,
+            "z": -0.15,
             "rotationY": 0
           }
         },
@@ -1560,9 +1699,9 @@
           "assetId": "coffee.person-laptop",
           "label": "Laptop worker",
           "transform": {
-            "x": 1.8,
+            "x": 2.15,
             "y": 0,
-            "z": -5,
+            "z": -6.15,
             "rotationY": 3.141592653589793
           }
         },
@@ -1571,9 +1710,9 @@
           "assetId": "coffee.person-reader",
           "label": "Newspaper reader",
           "transform": {
-            "x": 5.7,
+            "x": 5.8,
             "y": 0,
-            "z": -5,
+            "z": -6.15,
             "rotationY": 3.141592653589793
           }
         },
@@ -1582,9 +1721,9 @@
           "assetId": "coffee.person-student",
           "label": "Student",
           "transform": {
-            "x": 1.8,
+            "x": 1.35,
             "y": 0,
-            "z": 0.1,
+            "z": -0.9,
             "rotationY": 3.141592653589793
           }
         },
@@ -1623,8 +1762,8 @@
         },
         {
           "id": "coffee.kitchen-wall-west",
-          "assetId": "coffee.kitchen-wall-short",
-          "label": "Kitchen east wall",
+          "assetId": "coffee.kitchen-wall-short-cutaway",
+          "label": "Kitchen east cutaway wall",
           "transform": {
             "x": -0.6,
             "y": 0,

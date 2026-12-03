@@ -37,7 +37,8 @@ import { DogView, TownspersonView } from "./TownsfolkView.ts";
 import { createGuitar, createGuitarStand, MusicianView } from "./MusicianView.ts";
 import { townsfolkLookOf } from "./townsfolkTuning.ts";
 import { createKitchenOven, createKitchenShelf, createKitchenSink, createPastryRack, createPrepTable } from "./KitchenView.ts";
-import { createCafeDoorwayWall, createCafeFloor, createCafeFrontDoor, createCafeWall, createKitchenFloor, createMenuBoard } from "./CafeRoomView.ts";
+import { createCafeCutawayWall, createCafeDoorwayWall, createCafeFloor, createCafeFrontDoor, createCafeWall, createKitchenFloor, createMenuBoard, type CafeWallStyle, type CutawayWallStyle } from "./CafeRoomView.ts";
+import { createCafeBanquette, createCondimentBar, createMarketShelf, createPastryCase, createPottedPlant } from "./ExploradoDecorView.ts";
 
 
 
@@ -228,11 +229,18 @@ function registerCoffeeOcclusion(group: THREE.Group, groups: OcclusionFadeGroupR
   return group;
 }
 
-function createCoffeeWall(length: number, alongZ: boolean, groups: OcclusionFadeGroupRegistry, instanceId: string): THREE.Group {
-  const wall = createCafeWall(length);
+function createCoffeeWall(length: number, alongZ: boolean, groups: OcclusionFadeGroupRegistry, instanceId: string, style: CafeWallStyle = "plaster"): THREE.Group {
+  const wall = createCafeWall(length, style);
   if (alongZ) wall.rotation.y = Math.PI / 2;
   const group = new THREE.Group(); group.name = wall.name; group.add(wall);
   return registerCoffeeOcclusion(group, groups, instanceId);
+}
+
+function createCoffeeCutawayWall(length: number, alongZ: boolean, style: CutawayWallStyle = "plaster"): THREE.Group {
+  const wall = createCafeCutawayWall(length, style);
+  if (alongZ) wall.rotation.y = Math.PI / 2;
+  const group = new THREE.Group(); group.name = wall.name; group.add(wall);
+  return group;
 }
 
 function createCoffeeCounter(groups: OcclusionFadeGroupRegistry, instanceId: string): THREE.Group {
@@ -835,19 +843,27 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
     case "plaza.paving-patch": return createOldTownPaving(4, 4);
     case "plaza.paving-patch-large": return createOldTownPaving(8, 8);
     case "coffee.shop-floor": return createCafeFloor();
-    case "coffee.wall-long": return createCoffeeWall(17.6, false, groups, instanceId);
-    case "coffee.wall-side": return createCoffeeWall(13.6, true, groups, instanceId);
-    case "coffee.wall-door-wing": return createCoffeeWall(7, false, groups, instanceId);
+    case "coffee.wall-long": return createCoffeeWall(17.6, false, groups, instanceId, "brick");
+    case "coffee.wall-side": return createCoffeeWall(13.6, true, groups, instanceId, "plaster");
+    case "coffee.wall-door-wing": return createCoffeeWall(7, false, groups, instanceId, "plaster");
+    case "coffee.wall-side-cutaway": return createCoffeeCutawayWall(13.6, true, "plaster");
+    case "coffee.wall-storefront-cutaway": return createCoffeeCutawayWall(7, false, "storefront");
     case "coffee.wall-long-doorway": return registerCoffeeOcclusion(createCafeDoorwayWall(), groups, instanceId);
-    case "coffee.wall-side-doorway": return createCoffeeWall(13.6, true, groups, instanceId);
-    case "coffee.kitchen-wall": return createCoffeeWall(8.4, false, groups, instanceId);
-    case "coffee.kitchen-wall-short": return createCoffeeWall(7.36, false, groups, instanceId);
+    case "coffee.wall-side-doorway": return createCoffeeWall(13.6, true, groups, instanceId, "plaster");
+    case "coffee.kitchen-wall": return createCoffeeWall(8.4, false, groups, instanceId, "kitchen");
+    case "coffee.kitchen-wall-short": return createCoffeeWall(7.36, false, groups, instanceId, "kitchen");
+    case "coffee.kitchen-wall-short-cutaway": return createCoffeeCutawayWall(7.36, false, "kitchen");
     case "coffee.kitchen-floor": return createKitchenFloor(8.4, 7);
     case "coffee.front-door": return createCafeFrontDoor();
     case "coffee.wall-board": return registerCoffeeOcclusion(createMenuBoard(), groups, instanceId);
     case "coffee.counter": return createCoffeeCounter(groups, instanceId);
     case "coffee.table": return createCoffeeTable();
     case "coffee.chair": return createCoffeeChair();
+    case "coffee.pastry-case": return registerCoffeeOcclusion(createPastryCase(), groups, instanceId);
+    case "coffee.market-shelf": return registerCoffeeOcclusion(createMarketShelf(), groups, instanceId);
+    case "coffee.condiment-bar": return createCondimentBar();
+    case "coffee.banquette": return createCafeBanquette();
+    case "coffee.potted-plant": return createPottedPlant();
     case "coffee.placeholder-person": return createCoffeePlaceholderPerson(instanceId);
     case "coffee.back-bar": return createCoffeeBackBar(groups, instanceId);
     case "coffee.radio": return createCafeRadio();

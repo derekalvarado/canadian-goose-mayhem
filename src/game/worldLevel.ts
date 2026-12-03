@@ -537,17 +537,20 @@ function authoredSpawn(area: WorldArea, candidates: readonly Readonly<{ x: numbe
 /** Aisle points people walk between: behind the counter, around its ends, and between the tables. */
 const COFFEE_SHOP_ROUTES: CafeRoutes = {
   nodes: [
-    position(-7.65, -4.75), position(-7.65, -1), position(-7.65, 2.75), // 0-2 behind the counter
-    position(-5.1, -4.75), position(-5.1, -1), position(-5.1, 2.75), // 3-5 customer side of the counter
-    position(-0.3, -1.35), position(3.75, -1.35), position(7.6, -1.35), // 6-8 middle aisle
-    position(-0.3, -6), position(3.75, -6), position(7.6, -6), // 9-11 along the north wall
-    position(-0.3, 3.7), position(3.75, 3.7), position(7.6, 3.7), // 12-14 near the front windows
-    position(0, 5.6), // 15 front door
+    position(-7.65, -4.75), position(-7.65, -1), position(-7.65, 4.45), // 0-2 behind the counter & pastry case
+    position(-4.95, -4.75), position(-4.95, -1), position(-4.95, 4.45), // 3-5 customer side of the counter
+    position(-1.6, -2.5), position(3.25, -2.5), position(7.1, -2.5), // 6-8 north-middle aisle (south of banquettes)
+    position(-1.6, -5.2), position(3.25, -5.2), position(7.2, -5.2), // 9-11 near north tables & radio
+    position(-1.6, 3.8), position(3.25, 3.8), position(7.1, 3.8), // 12-14 near front windows
+    position(0, 5.5), // 15 front door
     position(-6.5, -6.2), position(-6.5, -7.9), // 16-17 either side of the kitchen doorway
     position(-6.8, -9.2), position(-6.8, -11.9), position(-2.2, -11.9), position(-2.2, -9.2), // 18-21 around the kitchen prep table
+    position(-1.6, 0.5), position(3.25, 0.5), // 22-23 center aisle beside tables 3 & 4
   ],
-  edges: [[0, 1], [1, 2], [0, 3], [2, 5], [3, 4], [4, 5], [4, 6], [3, 9], [5, 12], [6, 7], [7, 8], [9, 10], [10, 11],
-    [12, 13], [13, 14], [6, 9], [6, 12], [7, 10], [7, 13], [8, 11], [8, 14], [12, 15], [5, 15],
+  edges: [[0, 1], [1, 2], [0, 3], [2, 5], [3, 4], [4, 5], [3, 6], [4, 6], [4, 22], [5, 12],
+    [6, 7], [7, 8], [6, 9], [7, 10], [8, 11], [9, 10], [10, 11],
+    [6, 22], [7, 23], [22, 23], [22, 12], [23, 13], [12, 13], [13, 14], [8, 14],
+    [12, 15], [5, 15], [13, 15],
     [0, 16], [3, 16], [9, 16], [16, 17], [17, 18], [18, 19], [19, 20], [20, 21], [21, 18]],
 };
 

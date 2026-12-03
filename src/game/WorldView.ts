@@ -309,6 +309,13 @@ export class WorldView extends THREE.Group {
       if (wrapper) { wrapper.position.set(dog.position.x, dog.position.y, dog.position.z); wrapper.rotation.y = dog.heading; }
       if (view instanceof DogView) view.setState(dog);
     }
+    const inKitchen = snapshot.player.position.z < -6.6
+      || (snapshot.players?.some((player) => player.position.z < -6.6) ?? false);
+    for (const [id, wrapper] of this.instances) {
+      const setCutaway = wrapper.children[0]?.userData.setKitchenCutaway;
+      if (typeof setCutaway === "function") (setCutaway as (cutaway: boolean) => void)(inKitchen);
+      if (id === "coffee.menu-board") wrapper.visible = !inKitchen;
+    }
   }
 
   /** Keeps large authoring worlds responsive while leaving a local chunk halo visible. */
