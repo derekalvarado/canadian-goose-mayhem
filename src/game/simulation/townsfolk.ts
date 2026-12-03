@@ -1,4 +1,5 @@
 import type { GameplayEvent, Position } from "./Simulation.ts";
+import { CHARACTER_MASS, CHARACTER_RADIUS, steerAroundCharacters, type AvoidanceObstacle, type CharacterBody } from "./characterCollision.ts";
 
 /**
  * People who make the square feel lived in: parents keeping an eye on the splash
@@ -95,6 +96,8 @@ interface MutablePerson {
   readonly definition: TownspersonDefinition; readonly position: Position; heading: number;
   activity: TownActivity; timer: number; seated: boolean; moving: boolean; hidden: boolean;
   path: Position[]; plan?: Plan; seatTimer: number;
+  /** Tracks stalled walking (e.g. a narrow bottleneck) so people turn away instead of piling up. */
+  stuckSeconds: number; lastProgressPos: Position;
   /** Where a standing parent passes the time; drifts a little now and then. */
   readonly spot: Position;
   resume?: TownActivity; startleCooldown: number; shooCooldown: number; random: () => number;
@@ -142,6 +145,7 @@ export class Townsfolk {
       const random = seeded(definition.id);
       const person: MutablePerson = { definition, position: { ...definition.position }, heading: definition.heading,
         activity: "idle", timer: 0, seated: false, moving: false, hidden: false, path: [], seatTimer: 0,
+        stuckSeconds: 0, lastProgressPos: { ...definition.position },
         spot: { ...definition.position }, startleCooldown: 0, shooCooldown: 0, random };
       this.people.push(person);
       if (definition.role === "parent") {
@@ -171,20 +175,52 @@ export class Townsfolk {
     return this.dogs.map((dog) => ({ id: dog.definition.id, position: { ...dog.definition.position }, heading: dog.heading, activity: dog.activity }));
   }
 
+  /** Live character bodies for the shared character-separation pass. */
+  collisionBodies(resolve?: CharacterBody["resolve"]): CharacterBody[] {
+    const bodies: CharacterBody[] = [];
+    for (const person of this.people) {
+      if (person.hidden) continue;
+      bodies.push({
+        id: person.definition.id,
+        position: person.position,
+        radius: CHARACTER_RADIUS.adult,
+        mass: person.seated ? CHARACTER_MASS.pinned : person.moving ? CHARACTER_MASS.adultMoving : CHARACTER_MASS.adultStanding,
+        moving: person.moving,
+        resolve: person.seated ? undefined : resolve,
+      });
+    }
+    for (const dog of this.dogs) {
+      bodies.push({
+        id: dog.definition.id,
+        position: { ...dog.definition.position },
+        radius: CHARACTER_RADIUS.dog,
+        mass: CHARACTER_MASS.pinned,
+        moving: false,
+      });
+    }
+    return bodies;
+  }
+
   /** Where the goose was last seen this step; people steer their plans around it. */
   private goose?: Readonly<Position>;
   private upset: readonly Readonly<Position>[] = [];
+  private obstacles: readonly AvoidanceObstacle[] = [];
 
   /**
    * `upset` holds where children are frightened or crying: parents nearby turn to
    * call out to them (seated ones look over) until they settle.
    */
-  update(geese: TownGoose | readonly TownGoose[], events: GameplayEvent[], dt: number, upset: readonly Readonly<Position>[] = []): void {
+  update(geese: TownGoose | readonly TownGoose[], events: GameplayEvent[], dt: number,
+    upset: readonly Readonly<Position>[] = [], obstacles?: readonly AvoidanceObstacle[]): void {
     // With two geese about, everyone keeps an eye on whichever is nearer to them.
     const all = Array.isArray(geese) ? geese as readonly TownGoose[] : [geese as TownGoose];
     if (all.length === 0) return;
     const nearest = (at: Readonly<Position>) => all.reduce((best, goose) => distance2d(goose.position, at) < distance2d(best.position, at) ? goose : best);
     this.upset = upset;
+    const gooseRadius = Math.max(CHARACTER_RADIUS.goose, this.definition.reactions.personalRadius - CHARACTER_RADIUS.adult + 0.15);
+    const baseObstacles = obstacles ?? this.collisionBodies();
+    this.obstacles = baseObstacles.map((obstacle) =>
+      obstacle.id === "goose" || obstacle.id === "goose-2" ? { ...obstacle, radius: gooseRadius } : obstacle);
     for (const person of this.people) {
       person.moving = false;
       const goose = nearest(person.position); this.goose = goose.position;
@@ -244,7 +280,14 @@ export class Townsfolk {
         if (person.timer <= 0) this.resume(person);
         break;
       case "walking": case "running":
-        if (this.follow(person, person.definition.walkSpeed, dt)) this.arrive(person);
+        if (this.follow(person, person.definition.walkSpeed, dt)) {
+          person.stuckSeconds = 0;
+          this.arrive(person);
+        } else if (this.isWalkStalled(person, dt)) {
+          person.stuckSeconds = 0;
+          if (person.definition.role === "parent") this.nextPastime(person);
+          else this.chooseDestination(person, true);
+        }
         break;
       case "inside": break;
       default: {
@@ -287,16 +330,33 @@ export class Townsfolk {
   private resume(person: MutablePerson): void {
     const previous = person.resume; person.resume = undefined;
     if (person.seated) { this.nextPastime(person, previous); return; }
+    const clearRadius = this.definition.reactions.personalRadius * 1.4;
     if (person.definition.role === "parent") {
-      if (distance2d(person.position, person.spot) > 0.3 && this.planWalk(person, person.spot, { kind: "post" })) return;
+      const spotBlocked = Boolean(this.goose && distance2d(person.spot, this.goose) < clearRadius);
+      if (!spotBlocked && distance2d(person.position, person.spot) > 0.3 && this.planWalk(person, person.spot, { kind: "post" })) return;
       this.nextPastime(person); return;
     }
-    // Carry on to the same place, unless the goose is standing in it.
+    // Carry on to the same place, unless the goose is standing in it or right in the way.
     const target = this.planTarget(person.plan);
-    const blocked = target && this.goose && distance2d(target, this.goose) < this.definition.reactions.personalRadius * 2.5;
+    const blocked = target && this.goose && (distance2d(target, this.goose) < this.definition.reactions.personalRadius * 2.5
+      || this.gooseBlocksSegment(person.position, target, clearRadius));
     if (target && !blocked && (person.plan?.kind !== "wander" || previous === "walking" || previous === "running")
       && this.planWalk(person, target, person.plan!)) return;
     this.chooseDestination(person);
+  }
+
+  /** True when the goose sits right in front of the person along the heading toward `to`. */
+  private gooseBlocksSegment(from: Readonly<Position>, to: Readonly<Position>, clearance: number): boolean {
+    const goose = this.goose;
+    if (!goose) return false;
+    const dx = to.x - from.x; const dz = to.z - from.z;
+    const length = Math.hypot(dx, dz);
+    if (length < 1e-4) return false;
+    const gx = goose.x - from.x; const gz = goose.z - from.z;
+    const along = (gx * dx + gz * dz) / length;
+    if (along <= 0 || along >= Math.min(length, 3.5)) return false;
+    const perp = Math.abs((gx * (-dz) + gz * dx) / length);
+    return perp < clearance;
   }
 
   private nextPastime(person: MutablePerson, keep?: TownActivity): void {
@@ -323,34 +383,68 @@ export class Townsfolk {
 
   // --- Passers-by --------------------------------------------------------------------------------
 
-  private chooseDestination(person: MutablePerson): void {
-    for (let attempt = 0; attempt < 6; attempt += 1) if (this.tryDestination(person)) return;
+  private chooseDestination(person: MutablePerson, avoidCrowd = false): void {
+    for (let attempt = 0; attempt < 8; attempt += 1) if (this.tryDestination(person, avoidCrowd)) return;
     // Nowhere reachable for now: pass a moment here and try again.
     person.plan = undefined; person.activity = person.definition.runs ? "idle" : "looking"; person.timer = 2;
   }
 
-  private tryDestination(person: MutablePerson): boolean {
+  private tryDestination(person: MutablePerson, avoidCrowd = false): boolean {
     const { seats, sights, doors, graph } = this.definition; const random = person.random;
     const runner = person.definition.runs === true;
     const roll = random();
-    const freeSeats = runner ? [] : seats.filter((seat) => !this.seatTaken(seat, person));
-    const freeSights = runner ? [] : sights.filter((spot) => !this.people.some((other) => other !== person && other.plan?.kind === "sight" && other.plan.spot === spot));
+    const goose = this.goose;
+    const gooseClear = this.definition.reactions.personalRadius * 2;
+    const awayFromGoose = (point: Readonly<Position>) => !goose || (distance2d(point, goose) > gooseClear
+      && !this.gooseBlocksSegment(person.position, point, this.definition.reactions.personalRadius * 1.3));
+    const clearOfCrowd = (point: Readonly<Position>) => !avoidCrowd
+      || !this.crowdBlocksStart(person, point);
+    const freeSeats = runner ? [] : seats.filter((seat) => !this.seatTaken(seat, person) && awayFromGoose(seat.approach) && clearOfCrowd(seat.approach));
+    const freeSights = runner ? [] : sights.filter((spot) => !this.people.some((other) => other !== person && other.plan?.kind === "sight" && other.plan.spot === spot)
+      && awayFromGoose(spot.position) && clearOfCrowd(spot.position));
+    const freeDoors = runner ? [] : doors.filter((spot) => awayFromGoose(spot.position) && clearOfCrowd(spot.position));
     let plan: Plan | undefined;
     if (roll < 0.35 && freeSeats.length > 0) plan = { kind: "seat", seat: this.pick(freeSeats, random, person.position) };
     else if (roll < 0.65 && freeSights.length > 0) plan = { kind: "sight", spot: this.pick(freeSights, random, person.position) };
-    else if (roll < 0.77 && doors.length > 0 && !runner) plan = { kind: "door", spot: doors[Math.floor(random() * doors.length)] };
+    else if (roll < 0.77 && freeDoors.length > 0) plan = { kind: "door", spot: freeDoors[Math.floor(random() * freeDoors.length)] };
     if (!plan) {
       // Wander to a node a fair way off, so people cross the square rather than shuffle.
       const roams = this.definition.roams ?? (() => true);
-      const goose = this.goose;
       // Strollers pick somewhere across the way rather than the far end of town; joggers go further.
       const far = graph.nodes.filter((node) => roams(node.x, node.z) && distance2d(node, person.position) > (runner ? 14 : 7)
-        && (runner || distance2d(node, person.position) < 24) && (!goose || distance2d(node, goose) > 4));
+        && (runner || distance2d(node, person.position) < 24) && (!goose || distance2d(node, goose) > 4) && clearOfCrowd(node));
       const pool = far.length > 0 ? far : graph.nodes;
       if (pool.length === 0) return false;
       plan = { kind: "wander", to: { ...pool[Math.floor(random() * pool.length)] } };
     }
     return this.planWalk(person, this.planTarget(plan)!, plan);
+  }
+
+  /** True when a walking person has barely moved for a second (e.g. wedged in a tight bottleneck). */
+  private isWalkStalled(person: MutablePerson, dt: number): boolean {
+    if (distance2d(person.position, person.lastProgressPos) >= 0.35) {
+      Object.assign(person.lastProgressPos, person.position);
+      person.stuckSeconds = 0;
+      return false;
+    }
+    person.stuckSeconds += dt;
+    return person.stuckSeconds >= 0.9;
+  }
+
+  /** True when heading toward `target` immediately walks into someone standing right beside `person`. */
+  private crowdBlocksStart(person: MutablePerson, target: Readonly<Position>): boolean {
+    const dx = target.x - person.position.x; const dz = target.z - person.position.z;
+    const length = Math.hypot(dx, dz);
+    if (length < 1e-4) return false;
+    const ux = dx / length; const uz = dz / length;
+    for (const obstacle of this.obstacles) {
+      if (obstacle.id === person.definition.id) continue;
+      const ox = obstacle.position.x - person.position.x; const oz = obstacle.position.z - person.position.z;
+      const dist = Math.hypot(ox, oz);
+      if (dist > 2.2 || dist < 1e-4) continue;
+      if ((ox * ux + oz * uz) / dist > 0.45) return true;
+    }
+    return false;
   }
 
   /** Prefer nearer choices without always taking the nearest. */
@@ -374,6 +468,7 @@ export class Townsfolk {
     const path = this.route(person.position, target);
     if (!path) return false;
     person.plan = plan; person.path = path;
+    person.stuckSeconds = 0; Object.assign(person.lastProgressPos, person.position);
     person.activity = person.definition.runs ? "running" : "walking";
     return true;
   }
@@ -462,13 +557,41 @@ export class Townsfolk {
 
   /** Moves along the planned path; true on reaching its end. */
   private follow(person: MutablePerson, speed: number, dt: number): boolean {
+    const canStandResolve: CharacterBody["resolve"] = (current, proposed, output) => {
+      if (this.definition.canStand(proposed.x, proposed.z)) Object.assign(output, proposed);
+      else Object.assign(output, current);
+    };
     let budget = speed * dt;
     while (budget > 0 && person.path.length > 0) {
       const next = person.path[0];
       const dx = next.x - person.position.x; const dz = next.z - person.position.z; const length = Math.hypot(dx, dz);
-      if (length > 1e-6) person.heading = Math.atan2(-dx, -dz);
-      if (length <= budget) { person.position.x = next.x; person.position.z = next.z; budget -= length; person.path.shift(); person.moving = true; }
-      else { person.position.x += dx / length * budget; person.position.z += dz / length * budget; budget = 0; person.moving = true; }
+      if (person.path.length > 1 && length <= 0.45) { person.path.shift(); continue; }
+      if (length <= budget) {
+        if (length > 1e-6) person.heading = Math.atan2(-dx, -dz);
+        person.position.x = next.x; person.position.z = next.z; budget -= length; person.path.shift(); person.moving = true;
+      } else {
+        const goalX = dx / length; const goalZ = dz / length;
+        const goalDistance = person.path.length === 1 ? length : Infinity;
+        const activeObstacles = person.activity === "stepping-back"
+          ? this.obstacles.filter((o) => o.id !== "goose" && o.id !== "goose-2")
+          : this.obstacles;
+        const steered = steerAroundCharacters(person.definition.id, person.position, CHARACTER_RADIUS.adult, goalX, goalZ, activeObstacles,
+          { goalDistance, resolve: canStandResolve });
+        let dirX = steered.x; let dirZ = steered.z;
+        if (!this.definition.canStand(person.position.x + dirX * budget, person.position.z + dirZ * budget)) {
+          // Try mirroring the lateral curve to the opposite side before falling back to straight ahead.
+          const dot = steered.x * goalX + steered.z * goalZ;
+          const mirrorX = 2 * dot * goalX - steered.x;
+          const mirrorZ = 2 * dot * goalZ - steered.z;
+          if (this.definition.canStand(person.position.x + mirrorX * budget, person.position.z + mirrorZ * budget)) {
+            dirX = mirrorX; dirZ = mirrorZ;
+          } else {
+            dirX = goalX; dirZ = goalZ;
+          }
+        }
+        person.heading = Math.atan2(-dirX, -dirZ);
+        person.position.x += dirX * budget; person.position.z += dirZ * budget; budget = 0; person.moving = true;
+      }
     }
     return person.path.length === 0 || distance2d(person.position, person.path[person.path.length - 1]) <= ARRIVE;
   }

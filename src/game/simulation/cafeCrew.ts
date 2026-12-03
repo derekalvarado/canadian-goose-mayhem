@@ -1,4 +1,5 @@
 import type { EntityCondition, EntityTag, GameplayEvent, PlacementSurface, Position } from "./Simulation.ts";
+import { CHARACTER_MASS, CHARACTER_RADIUS, steerAroundCharacters, type AvoidanceObstacle, type CharacterBody } from "./characterCollision.ts";
 import { seeded } from "./townsfolk.ts";
 
 /**
@@ -147,7 +148,7 @@ type BaristaJob =
   | { kind: "welcome"; patronId: string }
   | { kind: "idle" };
 
-interface Walker { readonly position: Position; heading: number; path: Position[]; pathTarget?: Position; replanSeconds: number; moved: boolean }
+interface Walker { readonly definition: { readonly id: string }; readonly position: Position; heading: number; path: Position[]; pathTarget?: Position; replanSeconds: number; moved: boolean }
 interface MutableBarista extends Walker {
   readonly definition: BaristaDefinition; job?: BaristaJob; timer: number; heldEntityId?: string;
   chaseCooldown: number; startleCooldown: number; readonly spills: string[];
@@ -243,6 +244,55 @@ export class CafeCrew {
     return people;
   }
 
+  /** Live character bodies for the shared character-separation pass. */
+  collisionBodies(resolve?: CharacterBody["resolve"]): CharacterBody[] {
+    const bodies: CharacterBody[] = [];
+    if (this.barista) {
+      bodies.push({
+        id: this.barista.definition.id,
+        position: this.barista.position,
+        radius: CHARACTER_RADIUS.cafeAdult,
+        mass: this.barista.moved ? CHARACTER_MASS.adultMoving : CHARACTER_MASS.adultStanding,
+        moving: this.barista.moved,
+        resolve,
+      });
+    }
+    for (const customer of this.customers) {
+      const seated = this.isSeated(customer);
+      bodies.push({
+        id: customer.definition.id,
+        position: customer.position,
+        radius: CHARACTER_RADIUS.cafeAdult,
+        mass: seated ? CHARACTER_MASS.pinned : customer.moved ? CHARACTER_MASS.adultMoving : CHARACTER_MASS.adultStanding,
+        moving: customer.moved,
+        resolve: seated ? undefined : resolve,
+      });
+    }
+    for (const worker of this.workers) {
+      bodies.push({
+        id: worker.definition.id,
+        position: worker.position,
+        radius: CHARACTER_RADIUS.cafeAdult,
+        mass: worker.moved ? CHARACTER_MASS.adultMoving : CHARACTER_MASS.adultStanding,
+        moving: worker.moved,
+        resolve,
+      });
+    }
+    for (const patron of this.patrons) {
+      if (patron.activity === "away") continue;
+      const seated = this.patronSeated(patron);
+      bodies.push({
+        id: patron.definition.id,
+        position: patron.position,
+        radius: CHARACTER_RADIUS.cafeAdult,
+        mass: seated ? CHARACTER_MASS.pinned : patron.moved ? CHARACTER_MASS.adultMoving : CHARACTER_MASS.adultStanding,
+        moving: patron.moved,
+        resolve: seated ? undefined : resolve,
+      });
+    }
+    return bodies;
+  }
+
   /** Writes where a held item sits for this person; false when the ID is not one of them. */
   holdsFor(actorId: string, out: Position): boolean {
     const person = this.person(actorId); if (!person) return false;
@@ -260,7 +310,13 @@ export class CafeCrew {
     if (this.barista && person === this.barista) this.barista.job = { kind: "chase" };
   }
 
-  update(world: CafeWorld, events: GameplayEvent[], dt: number): void {
+  private obstacles: readonly AvoidanceObstacle[] = [];
+  private resolveMove?: CharacterBody["resolve"];
+
+  update(world: CafeWorld, events: GameplayEvent[], dt: number,
+    obstacles?: readonly AvoidanceObstacle[], resolve?: CharacterBody["resolve"]): void {
+    this.obstacles = obstacles ?? this.collisionBodies();
+    this.resolveMove = resolve;
     for (const walker of [...this.customers, ...this.workers, ...this.patrons, ...(this.barista ? [this.barista] : [])]) walker.moved = false;
     for (const customer of this.customers) this.updateCustomer(customer, world, events, dt);
     for (const patron of this.patrons) this.updatePatron(patron, world, events, dt);
@@ -471,7 +527,7 @@ export class CafeCrew {
           barista.job = { kind: "shoo" }; barista.timer = definition.shooSeconds; barista.path = [];
           break;
         }
-        this.walkTo(barista, goose.position, definition.jogSpeed, dt, definition.shooReach * 0.9);
+        this.walkTo(barista, goose.position, definition.jogSpeed, dt, definition.shooReach * 0.9, goose.id ?? "goose");
         break;
       }
       case "evict": {
@@ -485,7 +541,7 @@ export class CafeCrew {
           world.pushGoose(definition.id, { x: goose.position.x - dx / length, y: goose.position.y, z: goose.position.z - dz / length }, goose.id);
           barista.shoveCooldown = 0.8; barista.evictSeconds = Math.max(barista.evictSeconds, definition.evictSeconds);
           barista.path = [];
-        } else if (barista.shoveCooldown <= 0.4) this.walkTo(barista, goose.position, definition.jogSpeed, dt, definition.shooReach * 0.8);
+        } else if (barista.shoveCooldown <= 0.4) this.walkTo(barista, goose.position, definition.jogSpeed, dt, definition.shooReach * 0.8, goose.id ?? "goose");
         break;
       }
       case "shoo": case "startled":
@@ -849,7 +905,7 @@ export class CafeCrew {
   }
 
   /** Follows the aisle graph toward a destination; true once within `stop` of it. */
-  private walkTo(walker: Walker, destination: Readonly<Position>, speed: number, dt: number, stop: number): boolean {
+  private walkTo(walker: Walker, destination: Readonly<Position>, speed: number, dt: number, stop: number, ignoreId?: string): boolean {
     if (distance2d(walker.position, destination) <= Math.max(stop, ARRIVE)) { walker.path = []; return true; }
     walker.replanSeconds -= dt;
     const moved = !walker.pathTarget || distance2d(walker.pathTarget, destination) > 0.5;
@@ -862,6 +918,7 @@ export class CafeCrew {
     while (budget > 0 && walker.path.length > 0) {
       const next = walker.path[0];
       const last = walker.path.length === 1;
+      if (!last && distance2d(walker.position, next) <= 0.45) { walker.path.shift(); continue; }
       const remaining = distance2d(walker.position, next) - (last ? stop : 0);
       if (remaining <= budget) {
         const dx = next.x - walker.position.x; const dz = next.z - walker.position.z; const length = Math.hypot(dx, dz);
@@ -871,7 +928,18 @@ export class CafeCrew {
         if (last) return true;
       } else {
         const dx = next.x - walker.position.x; const dz = next.z - walker.position.z; const length = Math.hypot(dx, dz);
-        walker.position.x += dx / length * budget; walker.position.z += dz / length * budget; walker.heading = Math.atan2(-dx, -dz);
+        const goalX = dx / length; const goalZ = dz / length;
+        const steered = steerAroundCharacters(walker.definition.id, walker.position, CHARACTER_RADIUS.cafeAdult, goalX, goalZ, this.obstacles,
+          { ignoreId, goalDistance: last ? remaining : Infinity, resolve: this.resolveMove });
+        let stepX = steered.x * budget; let stepZ = steered.z * budget;
+        if (this.resolveMove && (Math.abs(steered.x - goalX) > 1e-3 || Math.abs(steered.z - goalZ) > 1e-3)) {
+          const probe: Position = { ...walker.position };
+          this.resolveMove(walker.position, { x: walker.position.x + stepX, y: walker.position.y, z: walker.position.z + stepZ }, probe);
+          if (Math.hypot(probe.x - walker.position.x, probe.z - walker.position.z) < budget * 0.5) {
+            stepX = goalX * budget; stepZ = goalZ * budget;
+          }
+        }
+        walker.position.x += stepX; walker.position.z += stepZ; walker.heading = Math.atan2(-stepX, -stepZ);
         budget = 0;
       }
     }

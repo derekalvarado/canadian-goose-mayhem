@@ -1,5 +1,6 @@
 import { Objectives, type ObjectiveDefinition } from "./Objectives.ts";
 import { CafeCrew, type CafeCrewDefinition, type CafePersonState, type CafeWorld } from "./cafeCrew.ts";
+import { CHARACTER_MASS, CHARACTER_RADIUS, resolveCharacterCollisions, steerAroundCharacters, type AvoidanceObstacle, type CharacterBody } from "./characterCollision.ts";
 import { Townsfolk, type DogState, type TownsfolkDefinition, type TownspersonState } from "./townsfolk.ts";
 import { GUITAR_TWANG_FACT_ID, Musician, type HeardNoise, type MusicianDefinition, type MusicianState, type MusicianWorld } from "./musician.ts";
 
@@ -285,6 +286,7 @@ export class Simulation {
   private tickCount = 0; private idleSeconds = 0; private poopSequence = 0;
   private heldEntityId?: string; private spookedSeconds = 0;
   private secondPlayer?: MutableSecondPlayer;
+  private avoidance: readonly AvoidanceObstacle[] = [];
 
   constructor(rules: WorldRules, sessionState?: SimulationSessionState) {
     this.rules = rules;
@@ -619,13 +621,24 @@ export class Simulation {
     }
     if (honked) this.twang(events, "goose");
     if (secondHonked) this.twang(events, "goose-2");
+    const resolve: CharacterBody["resolve"] = (current, proposed, output) => {
+      this.rules.resolveMovement(current, proposed, output);
+    };
+    this.avoidance = this.avoidanceObstacles();
+    const kidStarts = this.splashKids.map((child) => ({ x: child.position.x, z: child.position.z }));
     this.updateSplashKids(events);
+    const movedKids = this.splashKids.map((child, index) =>
+      Math.hypot(child.position.x - kidStarts[index].x, child.position.z - kidStarts[index].z) > 1e-5);
+    const janitorStart = this.janitor ? { x: this.janitor.position.x, z: this.janitor.position.z } : undefined;
     this.updateJanitor(events, honked || secondHonked);
-    this.cafe?.update(this.cafeWorld(events, honked || secondHonked), events, FIXED_STEP);
+    const janitorMoved = Boolean(this.janitor && janitorStart
+      && Math.hypot(this.janitor.position.x - janitorStart.x, this.janitor.position.z - janitorStart.z) > 1e-5);
+    this.cafe?.update(this.cafeWorld(events, honked || secondHonked), events, FIXED_STEP, this.avoidance, resolve);
     this.town?.update(([this.playerActor("goose"), this.playerActor("goose-2")].filter((player): player is PlayerActorView => Boolean(player)))
       .map((player) => ({ position: player.position, startling: honked || secondHonked || player.wingsSpread || player.threatening })), events, FIXED_STEP,
-      this.splashKids.filter((child) => child.activity === "frightened" || child.activity === "crying").map((child) => child.position));
-    this.musician?.update(this.musicianWorld(events, [...(honked ? ["goose" as const] : []), ...(secondHonked ? ["goose-2" as const] : [])]), events, FIXED_STEP);
+      this.splashKids.filter((child) => child.activity === "frightened" || child.activity === "crying").map((child) => child.position), this.avoidance);
+    this.musician?.update(this.musicianWorld(events, [...(honked ? ["goose" as const] : []), ...(secondHonked ? ["goose-2" as const] : [])]), events, FIXED_STEP, this.avoidance, resolve);
+    this.separateCharacters(janitorMoved, movedKids);
     this.syncOwnedEntities();
     for (const zone of this.rules.objectiveZones ?? []) {
       const guarded = zone.guardedBy === this.janitor?.definition.id
@@ -674,10 +687,7 @@ export class Simulation {
     this.rules.resolveMovement(player.position, proposed, resolved);
     if (Math.abs(resolved.x - proposed.x) > 0.001) player.velocity.x *= 0.12;
     if (Math.abs(resolved.z - proposed.z) > 0.001) player.velocity.z *= 0.12;
-    // Geese are controlled characters, not ghosts. Block the mover rather than
-    // introducing an order-dependent push when their body circles would overlap.
-    if (distance2d(resolved, this.position) >= 0.42) Object.assign(player.position, resolved);
-    else Object.assign(player.velocity, { x: 0, y: 0, z: 0 });
+    Object.assign(player.position, resolved);
     player.turnAmount = 0;
     if (Math.hypot(player.velocity.x, player.velocity.z) > 0.08) {
       const target = this.isDragging(player.heldEntityId) ? Math.atan2(player.velocity.x, player.velocity.z) : Math.atan2(-player.velocity.x, -player.velocity.z);
@@ -686,6 +696,96 @@ export class Simulation {
       player.heading += difference * Math.min(1, FIXED_STEP * 10.5);
       const angularVelocity = (player.heading - previous) / FIXED_STEP;
       player.turnAmount = clamp(difference * 1.8, -1, 1) + clamp(angularVelocity * 0.02, -0.25, 0.25);
+    }
+  }
+
+  /** Current active character positions so walking NPCs can curve around each other early. */
+  private avoidanceObstacles(): AvoidanceObstacle[] {
+    const obstacles: AvoidanceObstacle[] = [{ id: "goose", position: { ...this.position }, radius: CHARACTER_RADIUS.goose }];
+    if (this.secondPlayer) obstacles.push({ id: this.secondPlayer.id, position: { ...this.secondPlayer.position }, radius: CHARACTER_RADIUS.goose });
+    if (this.janitor) obstacles.push({ id: this.janitor.definition.id, position: { ...this.janitor.position }, radius: CHARACTER_RADIUS.janitor });
+    for (const child of this.splashKids) obstacles.push({ id: child.definition.id, position: { ...child.position }, radius: CHARACTER_RADIUS.splashKid });
+    if (this.cafe) for (const body of this.cafe.collisionBodies()) obstacles.push({ id: body.id, position: { ...body.position }, radius: body.radius });
+    if (this.town) for (const body of this.town.collisionBodies()) obstacles.push({ id: body.id, position: { ...body.position }, radius: body.radius });
+    if (this.musician) {
+      const body = this.musician.collisionBody();
+      obstacles.push({ id: body.id, position: { ...body.position }, radius: body.radius });
+    }
+    return obstacles;
+  }
+
+  /** Keeps all live characters (geese, people, kids, dogs) from overlapping each other. */
+  private separateCharacters(janitorMoved: boolean, movedKids: readonly boolean[]): void {
+    const resolve: CharacterBody["resolve"] = (current, proposed, output) => {
+      this.rules.resolveMovement(current, proposed, output);
+    };
+    const primaryBefore = { x: this.position.x, z: this.position.z };
+    const secondaryBefore = this.secondPlayer ? { x: this.secondPlayer.position.x, z: this.secondPlayer.position.z } : undefined;
+    const gooseMoving = Math.hypot(this.velocity.x, this.velocity.z) > 0.05;
+    const bodies: CharacterBody[] = [{
+      id: "goose",
+      position: this.position,
+      radius: CHARACTER_RADIUS.goose,
+      mass: gooseMoving ? CHARACTER_MASS.gooseMoving : CHARACTER_MASS.gooseStanding,
+      moving: gooseMoving,
+      resolve,
+    }];
+    if (this.secondPlayer) {
+      const secondMoving = Math.hypot(this.secondPlayer.velocity.x, this.secondPlayer.velocity.z) > 0.05;
+      bodies.push({
+        id: this.secondPlayer.id,
+        position: this.secondPlayer.position,
+        radius: CHARACTER_RADIUS.goose,
+        mass: secondMoving ? CHARACTER_MASS.gooseMoving : CHARACTER_MASS.gooseStanding,
+        moving: secondMoving,
+        resolve,
+      });
+    }
+    if (this.janitor) {
+      bodies.push({
+        id: this.janitor.definition.id,
+        position: this.janitor.position,
+        radius: CHARACTER_RADIUS.janitor,
+        mass: janitorMoved ? CHARACTER_MASS.adultMoving : CHARACTER_MASS.adultStanding,
+        moving: janitorMoved,
+        resolve,
+      });
+    }
+    for (let index = 0; index < this.splashKids.length; index += 1) {
+      const child = this.splashKids[index];
+      const moved = movedKids[index] === true;
+      bodies.push({
+        id: child.definition.id,
+        position: child.position,
+        radius: CHARACTER_RADIUS.splashKid,
+        mass: moved ? CHARACTER_MASS.splashKidMoving : CHARACTER_MASS.splashKidStanding,
+        moving: moved,
+        resolve,
+      });
+    }
+    if (this.cafe) bodies.push(...this.cafe.collisionBodies(resolve));
+    if (this.town) bodies.push(...this.town.collisionBodies(resolve));
+    if (this.musician) bodies.push(this.musician.collisionBody(resolve));
+
+    resolveCharacterCollisions(bodies);
+
+    // Strip inward velocity when a goose is pushed back so sliding around people stays smooth.
+    const dampInward = (velocity: Position, before: Readonly<{ x: number; z: number }>, after: Readonly<Position>) => {
+      const pushX = after.x - before.x;
+      const pushZ = after.z - before.z;
+      const pushLength = Math.hypot(pushX, pushZ);
+      if (pushLength <= 0.001) return;
+      const nx = pushX / pushLength;
+      const nz = pushZ / pushLength;
+      const inward = velocity.x * nx + velocity.z * nz;
+      if (inward < 0) {
+        velocity.x -= nx * inward;
+        velocity.z -= nz * inward;
+      }
+    };
+    dampInward(this.velocity, primaryBefore, this.position);
+    if (this.secondPlayer && secondaryBefore) {
+      dampInward(this.secondPlayer.velocity, secondaryBefore, this.secondPlayer.position);
     }
   }
 
@@ -1322,15 +1422,25 @@ export class Simulation {
     const dx = destination.x - child.position.x; const dz = destination.z - child.position.z;
     const distance = Math.hypot(dx, dz); const step = speed * FIXED_STEP;
     if (distance <= step) { Object.assign(child.position, destination); return true; }
-    child.heading = Math.atan2(-dx, -dz); child.position.x += dx / distance * step; child.position.z += dz / distance * step;
+    const goalX = dx / distance; const goalZ = dz / distance;
+    const resolve: CharacterBody["resolve"] = (current, proposed, output) => { this.rules.resolveMovement(current, proposed, output); };
+    const steered = steerAroundCharacters(child.definition.id, child.position, CHARACTER_RADIUS.splashKid, goalX, goalZ, this.avoidance,
+      { goalDistance: distance, resolve });
+    child.heading = Math.atan2(-steered.x, -steered.z);
+    child.position.x += steered.x * step; child.position.z += steered.z * step;
     return false;
   }
   private moveJanitorToward(destination: Readonly<Position>, speed = this.janitor!.definition.walkSpeed): boolean {
     const janitor = this.janitor!; const dx = destination.x - janitor.position.x; const dz = destination.z - janitor.position.z;
     const distance = Math.hypot(dx, dz); const step = speed * FIXED_STEP;
     if (distance <= step) { Object.assign(janitor.position, destination); return true; }
-    janitor.heading = Math.atan2(-dx, -dz);
-    janitor.position.x += dx / distance * step; janitor.position.z += dz / distance * step;
+    const goalX = dx / distance; const goalZ = dz / distance;
+    const resolve: CharacterBody["resolve"] = (current, proposed, output) => { this.rules.resolveMovement(current, proposed, output); };
+    const chasing = janitor.activity === "chasing-goose" || janitor.activity === "pursuing-tool";
+    const steered = steerAroundCharacters(janitor.definition.id, janitor.position, CHARACTER_RADIUS.janitor, goalX, goalZ, this.avoidance,
+      { ignoreId: chasing ? (janitor.targetPlayerId ?? "goose") : undefined, goalDistance: distance, resolve });
+    janitor.heading = Math.atan2(-steered.x, -steered.z);
+    janitor.position.x += steered.x * step; janitor.position.z += steered.z * step;
     return false;
   }
   private moveJanitorIntoCleanupRange(target: MutableEntity): boolean {

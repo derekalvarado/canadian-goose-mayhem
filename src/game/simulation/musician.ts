@@ -1,4 +1,5 @@
 import type { GameplayEvent, PlayerId, Position } from "./Simulation.ts";
+import { CHARACTER_MASS, CHARACTER_RADIUS, steerAroundCharacters, type AvoidanceObstacle, type CharacterBody } from "./characterCollision.ts";
 import { graphLinks, routeOverGraph, seeded, type TownGraph } from "./townsfolk.ts";
 
 /**
@@ -155,14 +156,32 @@ export class Musician {
       sightHalfAngle: this.activity === "eyeing" ? tuning.focusedHalfAngle : tuning.sightHalfAngle };
   }
 
+  /** Live character body for the shared character-separation pass. */
+  collisionBody(resolve?: CharacterBody["resolve"]): CharacterBody {
+    return {
+      id: this.definition.id,
+      position: this.position,
+      radius: CHARACTER_RADIUS.adult,
+      mass: this.moving ? CHARACTER_MASS.adultMoving : CHARACTER_MASS.adultStanding,
+      moving: this.moving,
+      resolve,
+    };
+  }
+
   /** Where a held guitar sits: across the front of their body. */
   holdPoint(): { position: Position; heading: number } {
     return { position: { x: this.position.x - Math.sin(this.heading) * 0.22, y: this.position.y + 1.0, z: this.position.z - Math.cos(this.heading) * 0.22 },
       heading: this.heading };
   }
 
-  update(world: MusicianWorld, events: GameplayEvent[], dt: number): void {
+  private obstacles: readonly AvoidanceObstacle[] = [];
+  private resolveMove?: CharacterBody["resolve"];
+
+  update(world: MusicianWorld, events: GameplayEvent[], dt: number,
+    obstacles: readonly AvoidanceObstacle[] = [], resolve?: CharacterBody["resolve"]): void {
     void events;
+    this.obstacles = obstacles;
+    this.resolveMove = resolve;
     const { tuning, guitarId } = this.definition;
     this.moving = false;
     const guitar = world.guitar();
@@ -465,11 +484,30 @@ export class Musician {
     while (budget > 0 && this.path.length > 0) {
       const next = this.path[0];
       const dx = next.x - this.position.x; const dz = next.z - this.position.z; const length = Math.hypot(dx, dz);
+      if (this.path.length > 1 && Math.abs(next.y - this.position.y) < 0.05 && length <= 0.45) { this.path.shift(); continue; }
       if (length > 1e-6) this.heading = Math.atan2(-dx, -dz);
       if (length <= budget) { Object.assign(this.position, next); budget -= length; this.path.shift(); }
       else {
+        const goalX = dx / length; const goalZ = dz / length;
+        const onGround = this.position.y <= ON_STAGE_HEIGHT && next.y <= ON_STAGE_HEIGHT;
+        const steered = onGround
+          ? steerAroundCharacters(this.definition.id, this.position, CHARACTER_RADIUS.adult, goalX, goalZ, this.obstacles, {
+            ignoreId: this.activity === "chasing" ? this.chaseTarget : undefined,
+            goalDistance: this.path.length === 1 ? length : Infinity,
+            resolve: this.resolveMove,
+          })
+          : { x: goalX, z: goalZ };
+        let stepX = steered.x * budget; let stepZ = steered.z * budget;
+        if (onGround && this.resolveMove && (Math.abs(steered.x - goalX) > 1e-3 || Math.abs(steered.z - goalZ) > 1e-3)) {
+          const probe: Position = { ...this.position };
+          this.resolveMove(this.position, { x: this.position.x + stepX, y: this.position.y, z: this.position.z + stepZ }, probe);
+          if (Math.hypot(probe.x - this.position.x, probe.z - this.position.z) < budget * 0.5) {
+            stepX = goalX * budget; stepZ = goalZ * budget;
+          }
+        }
         const t = budget / length;
-        this.position.x += dx * t; this.position.z += dz * t; this.position.y += (next.y - this.position.y) * t; budget = 0;
+        this.heading = Math.atan2(-stepX, -stepZ);
+        this.position.x += stepX; this.position.z += stepZ; this.position.y += (next.y - this.position.y) * t; budget = 0;
       }
       this.moving = true;
     }
