@@ -20,7 +20,7 @@ test("the coffee shop portal links the plaza entrance and the shop front door", 
   assert.ok(entrance);
   assert.equal(entrance.label, "Coffee shop entrance");
 
-  const transitions = CANONICAL_WORLD_LAYOUT.transitions;
+  const transitions = CANONICAL_WORLD_LAYOUT.transitions.filter((transition) => transition.id.startsWith("transition.coffee-shop."));
   assert.deepEqual(transitions.map((transition) => transition.id), ["transition.coffee-shop.enter", "transition.coffee-shop.exit"]);
   assert.equal(transitions[0]?.fromInstanceId, "plaza.shop-entrance");
   assert.equal(transitions[0]?.toAreaId, COFFEE_SHOP_AREA_ID);

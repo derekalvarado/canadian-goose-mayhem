@@ -39,6 +39,9 @@ import { townsfolkLookOf } from "./townsfolkTuning.ts";
 import { createKitchenOven, createKitchenShelf, createKitchenSink, createPastryRack, createPrepTable } from "./KitchenView.ts";
 import { createCafeCutawayWall, createCafeDoorwayWall, createCafeFloor, createCafeFrontDoor, createCafeWall, createKitchenFloor, createMenuBoard, type CafeWallStyle, type CutawayWallStyle } from "./CafeRoomView.ts";
 import { createCafeBanquette, createCondimentBar, createMarketShelf, createPastryCase, createPottedPlant } from "./ExploradoDecorView.ts";
+import { createGalleryColumn, createGalleryCutawayWall, createGalleryFloor, createGalleryFrontDoor, createGalleryTaupeDivider, createGalleryWall, type GalleryCutawayStyle, type GalleryWallTone } from "./GalleryRoomView.ts";
+import { createGalleryAbstractPainting, createGalleryArtShelf, createGalleryBlackGridShelf, createGalleryCardBin, createGalleryCheckoutCounter, createGalleryHangingQuilt, createGalleryJewelryCase, createGalleryLandscapePainting, createGalleryLowJewelryCase, createGalleryPedestal, createGallerySalonCluster, createGalleryScarfRack, createTrimbleMuralPanel } from "./GalleryFurnitureView.ts";
+import { createBlownGlassSculpture, createCeramicVase, createDoNotTouchSign, createGooseSculpture, createTerracottaPot, createTurnedWoodBowl } from "./GalleryPropsView.ts";
 
 
 
@@ -238,6 +241,20 @@ function createCoffeeWall(length: number, alongZ: boolean, groups: OcclusionFade
 
 function createCoffeeCutawayWall(length: number, alongZ: boolean, style: CutawayWallStyle = "plaster"): THREE.Group {
   const wall = createCafeCutawayWall(length, style);
+  if (alongZ) wall.rotation.y = Math.PI / 2;
+  const group = new THREE.Group(); group.name = wall.name; group.add(wall);
+  return group;
+}
+
+function createGalleryRoomWall(length: number, alongZ: boolean, groups: OcclusionFadeGroupRegistry, instanceId: string, tone: GalleryWallTone): THREE.Group {
+  const wall = createGalleryWall(length, tone);
+  if (alongZ) wall.rotation.y = Math.PI / 2;
+  const group = new THREE.Group(); group.name = wall.name; group.add(wall);
+  return registerCoffeeOcclusion(group, groups, instanceId);
+}
+
+function createGalleryRoomCutawayWall(length: number, alongZ: boolean, style: GalleryCutawayStyle): THREE.Group {
+  const wall = createGalleryCutawayWall(length, style);
   if (alongZ) wall.rotation.y = Math.PI / 2;
   const group = new THREE.Group(); group.name = wall.name; group.add(wall);
   return group;
@@ -884,6 +901,33 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
     case "coffee.kitchen-sink": return registerCoffeeOcclusion(createKitchenSink(), groups, instanceId);
     case "coffee.prep-table": return registerCoffeeOcclusion(createPrepTable(), groups, instanceId);
     case "coffee.kitchen-shelf": return registerCoffeeOcclusion(createKitchenShelf(), groups, instanceId);
+    case "gallery.floor": return createGalleryFloor();
+    case "gallery.wall-north": return createGalleryRoomWall(16, false, groups, instanceId, "cream");
+    case "gallery.wall-west": return createGalleryRoomWall(12, true, groups, instanceId, "slate");
+    case "gallery.wall-east-cutaway": return createGalleryRoomCutawayWall(12, true, "plain");
+    case "gallery.wall-south-cutaway": return createGalleryRoomCutawayWall(6.6, false, "storefront");
+    case "gallery.front-door": return createGalleryFrontDoor();
+    case "gallery.pedestal": return createGalleryPedestal();
+    case "gallery.jewelry-case": return registerCoffeeOcclusion(createGalleryJewelryCase(), groups, instanceId);
+    case "gallery.low-jewelry-case": return createGalleryLowJewelryCase();
+    case "gallery.art-shelf": return registerCoffeeOcclusion(createGalleryArtShelf(), groups, instanceId);
+    case "gallery.black-grid-shelf": return registerCoffeeOcclusion(createGalleryBlackGridShelf(), groups, instanceId);
+    case "gallery.card-bin": return createGalleryCardBin();
+    case "gallery.scarf-rack": return createGalleryScarfRack();
+    case "gallery.column": return registerCoffeeOcclusion(createGalleryColumn(), groups, instanceId);
+    case "gallery.wall-taupe-divider": return registerCoffeeOcclusion(createGalleryTaupeDivider(), groups, instanceId);
+    case "gallery.checkout-counter": return registerCoffeeOcclusion(createGalleryCheckoutCounter(), groups, instanceId);
+    case "gallery.wall-painting-landscape": return registerCoffeeOcclusion(createGalleryLandscapePainting(), groups, instanceId);
+    case "gallery.wall-painting-abstract": return registerCoffeeOcclusion(createGalleryAbstractPainting(), groups, instanceId);
+    case "gallery.salon-wall-cluster": return registerCoffeeOcclusion(createGallerySalonCluster(), groups, instanceId);
+    case "gallery.wall-mural-panel": return registerCoffeeOcclusion(createTrimbleMuralPanel(), groups, instanceId);
+    case "gallery.hanging-quilt": return registerCoffeeOcclusion(createGalleryHangingQuilt(), groups, instanceId);
+    case "gallery.ceramic-vase": return createCeramicVase();
+    case "gallery.terracotta-pot": return createTerracottaPot();
+    case "gallery.blown-glass": return createBlownGlassSculpture();
+    case "gallery.wood-bowl": return createTurnedWoodBowl();
+    case "gallery.goose-sculpture": return createGooseSculpture();
+    case "gallery.do-not-touch-sign": return createDoNotTouchSign();
     case "street.sidewalk-tile": return createStreetTile(PALETTE.plaza.concrete, 0);
     case "street.road-tile": return createStreetTile(PALETTE.stone.dark, -0.15);
     case "street.curb-straight": return createStraightCurb();

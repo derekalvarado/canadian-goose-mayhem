@@ -10,7 +10,7 @@ import { GameAudio } from "./GameAudio";
 import { Simulation, FIXED_STEP, HURRY_SPEED, WALK_SPEED, type GameplayEvent, type PlayerCommand, type WorldSnapshot } from "./simulation/Simulation";
 import { PALETTE } from "./palette";
 import { WorldEditor } from "./WorldEditor";
-import { COFFEE_SHOP_AREA_ID, getWorldArea, loadWorldLayout, resolveStartAreaId } from "./worldLayout";
+import { COFFEE_SHOP_AREA_ID, getWorldArea, loadWorldLayout, resolveStartAreaId, TRIMBLE_GALLERY_AREA_ID } from "./worldLayout";
 import { createWorldRules } from "./worldLevel";
 import { GooseOcclusionFader } from "./GooseOcclusionFader";
 import { toonMaterial, STORYBOOK_LIGHTING } from "./toonMaterial";
@@ -318,7 +318,11 @@ export class Game {
   }
 
   private updateSceneBackdrop(): void {
-    const color = this.worldArea.id === COFFEE_SHOP_AREA_ID ? PALETTE.coffee.backdrop : PALETTE.atmosphere.sky;
+    const color = this.worldArea.id === COFFEE_SHOP_AREA_ID
+      ? PALETTE.coffee.backdrop
+      : this.worldArea.id === TRIMBLE_GALLERY_AREA_ID
+        ? PALETTE.gallery.backdrop
+        : PALETTE.atmosphere.sky;
     this.scene.background = new THREE.Color(color);
   }
 
@@ -860,7 +864,7 @@ export class Game {
   }
 
   private getCameraOffset(): THREE.Vector3 {
-    const reversed = this.worldArea.id === COFFEE_SHOP_AREA_ID;
+    const reversed = this.worldArea.id === COFFEE_SHOP_AREA_ID || this.worldArea.id === TRIMBLE_GALLERY_AREA_ID;
     this.cameraOffset.set(
       reversed ? CAMERA_AXIS_OFFSET : -CAMERA_AXIS_OFFSET,
       CAMERA_AXIS_OFFSET * Math.SQRT2,

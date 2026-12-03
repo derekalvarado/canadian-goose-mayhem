@@ -35,6 +35,12 @@ const BEAK_GRIPS: Readonly<Record<string, Readonly<{ offset: THREE.Vector3Tuple;
   "coffee.order-cup": { offset: [0, -0.17, 0.01] },
   // Bitten by the very end of the neck; the rest is dragged along the ground (see `placeDraggedItems`).
   "prop.guitar": { offset: [0, -0.03, -0.02] },
+  "gallery.ceramic-vase": { offset: [0, -0.34, 0.01] },
+  "gallery.terracotta-pot": { offset: [0, -0.3, 0.01] },
+  "gallery.blown-glass": { offset: [0, -0.24, 0.01] },
+  "gallery.wood-bowl": { offset: [0, -0.14, 0.01] },
+  "gallery.goose-sculpture": { offset: [0, -0.26, 0.01] },
+  "gallery.do-not-touch-sign": { offset: [0, -0.18, 0.01] },
 };
 /** How people hold things: the prop sits `inward` of the palm (toward their middle) and `below` it. */
 const HAND_GRIPS: Readonly<Record<string, Readonly<{ inward: number; below: number }>>> = {

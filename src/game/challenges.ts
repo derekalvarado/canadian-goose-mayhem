@@ -2,7 +2,7 @@ import type { WorldSnapshot } from "./simulation/Simulation.ts";
 import type { ObjectiveDefinition } from "./simulation/Objectives.ts";
 import { SPILLED_DRINK_FACT_ID } from "./simulation/cafeCrew.ts";
 import { GUITAR_DISTRACTION_FACT_ID, GUITAR_HIDDEN_FACT_ID, GUITAR_TWANG_FACT_ID } from "./simulation/musician.ts";
-import { CENTRAL_PLAZA_AREA_ID, COFFEE_SHOP_AREA_ID } from "./worldLayout.ts";
+import { CENTRAL_PLAZA_AREA_ID, COFFEE_SHOP_AREA_ID, TRIMBLE_GALLERY_AREA_ID } from "./worldLayout.ts";
 
 /**
  * The village to-do lists. Each task belongs to one level, and the HUD shows
@@ -13,6 +13,7 @@ import { CENTRAL_PLAZA_AREA_ID, COFFEE_SHOP_AREA_ID } from "./worldLayout.ts";
 export const LEVEL_NAMES: Readonly<Record<string, string>> = {
   [CENTRAL_PLAZA_AREA_ID]: "Old Town Square",
   [COFFEE_SHOP_AREA_ID]: "The coffee shop",
+  [TRIMBLE_GALLERY_AREA_ID]: "Trimble Court Artisans",
 };
 export const ENTER_SHOP_OBJECTIVE_ID = "plaza.enter-north-shop";
 export const ENTER_SHOP_FACT_ID = "plaza.entered-north-shop";

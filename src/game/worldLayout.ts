@@ -7,6 +7,7 @@ export const WORLD_LAYOUT_SCHEMA_VERSION = 3;
 export const WORLD_LAYOUT_STORAGE_KEY = "goose-game-2.world-layout.v1";
 export const CENTRAL_PLAZA_AREA_ID = "old-town-square.central-plaza";
 export const COFFEE_SHOP_AREA_ID = "old-town-square.coffee-shop";
+export const TRIMBLE_GALLERY_AREA_ID = "old-town-square.trimble-gallery";
 export const DEFAULT_START_AREA_ID = CENTRAL_PLAZA_AREA_ID;
 export const FOUNTAIN_INSTANCE_ID = "plaza.goose-fountain";
 export const WORLD_CHUNK_SIZE = 64;
@@ -34,6 +35,8 @@ const MUSICIAN_REVISION = 25;
 const SOUTHWEST_ROW_SETBACK_REVISION = 26;
 const CAFE_ENTRANCE_NORTH_REVISION = 27;
 const CAFE_EXPLORADO_INTERIOR_REVISION = 28;
+const TRIMBLE_GALLERY_REVISION = 29;
+const TRIMBLE_GALLERY_PHOTO_MATCH_REVISION = 30;
 export const PRE_REBUILD_LAYOUT_STORAGE_KEY = "goose-game-2.world-layout.before-old-town.v4";
 
 export interface WorldTransform { x: number; y: number; z: number; rotationY: number }
@@ -669,6 +672,53 @@ function moveCafeEntranceNorth(layout: WorldLayout, store?: WorldLayoutStorage):
   return validated;
 }
 
+/** Adds Trimble Court Artisans gallery, its plaza entrance, and its doorway transitions once to older drafts. */
+function addTrimbleGalleryContent(layout: WorldLayout, store?: WorldLayoutStorage): WorldLayout {
+  if (layout.canonicalRevision >= TRIMBLE_GALLERY_REVISION) return layout;
+  const updated = cloneWorldLayout(layout);
+  const canonicalGallery = CANONICAL_WORLD_LAYOUT.areas.find((area) => area.id === TRIMBLE_GALLERY_AREA_ID);
+  if (canonicalGallery && !updated.areas.some((area) => area.id === TRIMBLE_GALLERY_AREA_ID)) {
+    updated.areas.push(cloneWorldLayout(CANONICAL_WORLD_LAYOUT).areas.find((area) => area.id === TRIMBLE_GALLERY_AREA_ID)!);
+  }
+  const plaza = updated.areas.find((area) => area.id === CENTRAL_PLAZA_AREA_ID);
+  const canonicalEntrance = getWorldArea(CANONICAL_WORLD_LAYOUT).instances.find((item) => item.id === "plaza.gallery-entrance");
+  if (plaza && canonicalEntrance && !plaza.instances.some((item) => item.id === "plaza.gallery-entrance")) {
+    plaza.instances.push({ ...canonicalEntrance, transform: { ...canonicalEntrance.transform } });
+  }
+  for (const id of ["transition.trimble-gallery.enter", "transition.trimble-gallery.exit"]) {
+    const canonicalTransition = CANONICAL_WORLD_LAYOUT.transitions.find((transition) => transition.id === id);
+    if (canonicalTransition && !updated.transitions.some((transition) => transition.id === id)) {
+      updated.transitions.push({ ...canonicalTransition, targetPosition: { ...canonicalTransition.targetPosition } });
+    }
+  }
+  updated.canonicalRevision = TRIMBLE_GALLERY_REVISION;
+  const validated = validateWorldLayout(updated);
+  if (store) {
+    try { store.setItem(WORLD_LAYOUT_STORAGE_KEY, serializeWorldLayout(validated)); }
+    catch (error) { console.warn("Keeping the previous world because Trimble Court Artisans could not be saved", error); return layout; }
+  }
+  return validated;
+}
+
+/** Replaces the initial Trimble Court Artisans draft with the photo-matched two-bay interior while keeping edits to other areas. */
+function refreshTrimbleGalleryInterior(layout: WorldLayout, store?: WorldLayoutStorage): WorldLayout {
+  if (layout.canonicalRevision >= TRIMBLE_GALLERY_PHOTO_MATCH_REVISION) return layout;
+  const updated = cloneWorldLayout(layout);
+  const canonicalGallery = cloneWorldLayout(CANONICAL_WORLD_LAYOUT).areas.find((area) => area.id === TRIMBLE_GALLERY_AREA_ID);
+  if (canonicalGallery) {
+    const index = updated.areas.findIndex((area) => area.id === TRIMBLE_GALLERY_AREA_ID);
+    if (index >= 0) updated.areas[index] = canonicalGallery;
+    else updated.areas.push(canonicalGallery);
+  }
+  updated.canonicalRevision = TRIMBLE_GALLERY_PHOTO_MATCH_REVISION;
+  const validated = validateWorldLayout(updated);
+  if (store) {
+    try { store.setItem(WORLD_LAYOUT_STORAGE_KEY, serializeWorldLayout(validated)); }
+    catch (error) { console.warn("Keeping the previous world because the Trimble Court Artisans interior update could not be saved", error); return layout; }
+  }
+  return validated;
+}
+
 export function loadPreviousWorldLayout(store = storage()): WorldLayout | undefined {
   try {
     const raw = store?.getItem(PRE_REBUILD_LAYOUT_STORAGE_KEY);
@@ -682,9 +732,9 @@ export function loadPreviousWorldLayout(store = storage()): WorldLayout | undefi
 export function loadWorldLayout(store = storage()): WorldLayout {
   try {
     const saved = store?.getItem(WORLD_LAYOUT_STORAGE_KEY);
-    if (saved) return updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migrateStreetJanitor(validateWorldLayout(JSON.parse(saved))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store);
+    if (saved) return refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migrateStreetJanitor(validateWorldLayout(JSON.parse(saved))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store);
     const legacy = store?.getItem(PLAZA_LAYOUT_STORAGE_KEY);
-    return legacy ? updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migratePlazaLayout(validatePlazaLayout(JSON.parse(legacy))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store) : cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
+    return legacy ? refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migratePlazaLayout(validatePlazaLayout(JSON.parse(legacy))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store) : cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
   } catch (error) {
     console.warn("Ignoring invalid saved world layout", error);
     return cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
@@ -696,7 +746,11 @@ export function getWorldArea(layout: WorldLayout, areaId = CENTRAL_PLAZA_AREA_ID
 export function resolveStartAreaId(layout: WorldLayout, devMode: boolean, requestedAreaId?: string | null): string {
   const fallback = layout.areas.some((area) => area.id === DEFAULT_START_AREA_ID) ? DEFAULT_START_AREA_ID : CENTRAL_PLAZA_AREA_ID;
   if (!devMode) return fallback;
-  const normalizedAreaId = requestedAreaId === "coffee-shop" ? COFFEE_SHOP_AREA_ID : requestedAreaId;
+  const normalizedAreaId = requestedAreaId === "coffee-shop"
+    ? COFFEE_SHOP_AREA_ID
+    : requestedAreaId === "trimble-gallery" || requestedAreaId === "gallery"
+      ? TRIMBLE_GALLERY_AREA_ID
+      : requestedAreaId;
   return normalizedAreaId && layout.areas.some((area) => area.id === normalizedAreaId) ? normalizedAreaId : fallback;
 }
 export function addWorldArea(layout: WorldLayout, id: string, label: string): WorldArea { validId(id, "area ID"); if (layout.areas.some((area) => area.id === id)) throw new Error(`Area already exists: ${id}`); const area: WorldArea = { id, label: cleanLabel(label, "area label"), chunks: [], instances: [], controlLinks: [] }; layout.areas.push(area); return area; }

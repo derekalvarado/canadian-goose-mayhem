@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 28,
+  "canonicalRevision": 30,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -765,6 +765,17 @@
             "y": 0,
             "z": 14.22,
             "rotationY": 3.141592653589793
+          }
+        },
+        {
+          "id": "plaza.gallery-entrance",
+          "assetId": "gameplay.shop-entrance",
+          "label": "Trimble Court Artisans entrance",
+          "transform": {
+            "x": -11,
+            "y": 0,
+            "z": -16.65,
+            "rotationY": 0
           }
         },
         {
@@ -1903,6 +1914,262 @@
           "targetId": "coffee.service-bell"
         }
       ]
+    },
+    {
+      "id": "old-town-square.trimble-gallery",
+      "label": "Trimble Court Artisans",
+      "chunks": [
+        {
+          "x": -1,
+          "z": -1,
+          "playable": true
+        },
+        {
+          "x": 0,
+          "z": -1,
+          "playable": true
+        },
+        {
+          "x": -1,
+          "z": 0,
+          "playable": true
+        },
+        {
+          "x": 0,
+          "z": 0,
+          "playable": true
+        }
+      ],
+      "instances": [
+        {
+          "id": "gallery.floor",
+          "assetId": "gallery.floor",
+          "label": "Gallery plank floor",
+          "transform": { "x": 0, "y": 0, "z": 0, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.wall-north",
+          "assetId": "gallery.wall-north",
+          "label": "Gallery north wall",
+          "transform": { "x": 0, "y": 0, "z": -6, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.wall-west",
+          "assetId": "gallery.wall-west",
+          "label": "Gallery west wall",
+          "transform": { "x": -8, "y": 0, "z": 0, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.wall-east",
+          "assetId": "gallery.wall-east-cutaway",
+          "label": "Gallery east cutaway wall",
+          "transform": { "x": 8, "y": 0, "z": 0, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.wall-south-west",
+          "assetId": "gallery.wall-south-cutaway",
+          "label": "Gallery storefront west",
+          "transform": { "x": -4.7, "y": 0, "z": 6, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.wall-south-east",
+          "assetId": "gallery.wall-south-cutaway",
+          "label": "Gallery storefront east",
+          "transform": { "x": 4.7, "y": 0, "z": 6, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.front-door",
+          "assetId": "gallery.front-door",
+          "label": "Gallery front door",
+          "transform": { "x": 0, "y": 0, "z": 5.82, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.taupe-divider",
+          "assetId": "gallery.wall-taupe-divider",
+          "label": "Taupe bay divider wall",
+          "transform": { "x": -0.8, "y": 0, "z": -4.55, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.center-column",
+          "assetId": "gallery.column",
+          "label": "White structural column",
+          "transform": { "x": -0.8, "y": 0, "z": 0.0, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.salon-north",
+          "assetId": "gallery.salon-wall-cluster",
+          "label": "Salon art and ceramic plate wall",
+          "transform": { "x": 2.2, "y": 0, "z": -5.76, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.painting-nw",
+          "assetId": "gallery.wall-painting-landscape",
+          "label": "Colorado foothills painting",
+          "transform": { "x": -4.6, "y": 0, "z": -5.76, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.salon-west",
+          "assetId": "gallery.salon-wall-cluster",
+          "label": "Slate wall salon art cluster",
+          "transform": { "x": -7.76, "y": 0, "z": -2.2, "rotationY": 1.5707963267948966 }
+        },
+        {
+          "id": "gallery.quilt-west",
+          "assetId": "gallery.hanging-quilt",
+          "label": "Woven fiber-art tapestry",
+          "transform": { "x": -7.76, "y": 0, "z": 2.4, "rotationY": 1.5707963267948966 }
+        },
+        {
+          "id": "gallery.checkout-counter",
+          "assetId": "gallery.checkout-counter",
+          "label": "Oak co-op checkout counter",
+          "transform": { "x": -4.6, "y": 0, "z": 2.4, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.desk-bell",
+          "assetId": "coffee.service-bell",
+          "label": "Gallery counter bell",
+          "transform": { "x": -5.4, "y": 0.96, "z": 2.62, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.do-not-touch-sign",
+          "assetId": "gallery.do-not-touch-sign",
+          "label": "Do Not Touch sign",
+          "transform": { "x": -4.9, "y": 0.96, "z": 2.65, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.oak-jewelry-case",
+          "assetId": "gallery.low-jewelry-case",
+          "label": "Inline oak jewelry case",
+          "transform": { "x": -2.35, "y": 0, "z": 2.4, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.art-shelf-ne",
+          "assetId": "gallery.art-shelf",
+          "label": "White 9-shelf ceramic mug bookcase",
+          "transform": { "x": 5.6, "y": 0, "z": -5.45, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.card-bin-nw",
+          "assetId": "gallery.card-bin",
+          "label": "Greeting card and print bin",
+          "transform": { "x": -4.6, "y": 0, "z": -5.4, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.black-grid-west",
+          "assetId": "gallery.black-grid-shelf",
+          "label": "Black metal grid display shelf",
+          "transform": { "x": -7.45, "y": 0, "z": -2.2, "rotationY": 1.5707963267948966 }
+        },
+        {
+          "id": "gallery.black-grid-east",
+          "assetId": "gallery.black-grid-shelf",
+          "label": "East black metal grid shelf",
+          "transform": { "x": 7.45, "y": 0, "z": 0.6, "rotationY": -1.5707963267948966 }
+        },
+        {
+          "id": "gallery.scarf-rack",
+          "assetId": "gallery.scarf-rack",
+          "label": "Wrought-iron scarf rack",
+          "transform": { "x": 6.6, "y": 0, "z": -2.4, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.jewelry-tower-east",
+          "assetId": "gallery.jewelry-case",
+          "label": "Glass curio jewelry tower",
+          "transform": { "x": 2.5, "y": 0, "z": 2.8, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.jewelry-tower-west",
+          "assetId": "gallery.jewelry-case",
+          "label": "Inner bay glass jewelry tower",
+          "transform": { "x": -3.1, "y": 0, "z": -0.6, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.pedestal-1",
+          "assetId": "gallery.pedestal",
+          "label": "Ceramic vase pedestal",
+          "transform": { "x": 1.6, "y": 0, "z": -2.6, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.ceramic-vase",
+          "assetId": "gallery.ceramic-vase",
+          "label": "Turquoise ceramic vase",
+          "transform": { "x": 1.6, "y": 0.92, "z": -2.6, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.pedestal-2",
+          "assetId": "gallery.pedestal",
+          "label": "Blown glass pedestal",
+          "transform": { "x": 4.0, "y": 0, "z": -1.8, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.blown-glass",
+          "assetId": "gallery.blown-glass",
+          "label": "Blown-glass sculpture",
+          "transform": { "x": 4.0, "y": 0.92, "z": -1.8, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.pedestal-3",
+          "assetId": "gallery.pedestal",
+          "label": "Centerpiece goose pedestal",
+          "transform": { "x": 1.5, "y": 0, "z": 0.2, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.goose-sculpture",
+          "assetId": "gallery.goose-sculpture",
+          "label": "Folk-art goose figurine",
+          "transform": { "x": 1.5, "y": 0.92, "z": 0.2, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.pedestal-4",
+          "assetId": "gallery.pedestal",
+          "label": "Terracotta pot pedestal",
+          "transform": { "x": 4.5, "y": 0, "z": 2.2, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.terracotta-pot",
+          "assetId": "gallery.terracotta-pot",
+          "label": "Painted terracotta pot",
+          "transform": { "x": 4.5, "y": 0.92, "z": 2.2, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.pedestal-5",
+          "assetId": "gallery.pedestal",
+          "label": "Turned wood bowl pedestal",
+          "transform": { "x": -4.6, "y": 0, "z": -2.4, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.wood-bowl",
+          "assetId": "gallery.wood-bowl",
+          "label": "Turned aspen wood bowl",
+          "transform": { "x": -4.6, "y": 0.92, "z": -2.4, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.plant-nw",
+          "assetId": "coffee.potted-plant",
+          "label": "Gallery corner plant NW",
+          "transform": { "x": -6.9, "y": 0, "z": -4.9, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.plant-se",
+          "assetId": "coffee.potted-plant",
+          "label": "Gallery corner plant SE",
+          "transform": { "x": 6.8, "y": 0, "z": 4.5, "rotationY": 0 }
+        },
+        {
+          "id": "gallery.plant-sw",
+          "assetId": "coffee.potted-plant",
+          "label": "Gallery corner plant SW",
+          "transform": { "x": -6.9, "y": 0, "z": 4.5, "rotationY": 0 }
+        }
+      ],
+      "controlLinks": [
+        {
+          "controllerId": "gallery.desk-bell",
+          "targetId": "gallery.desk-bell"
+        }
+      ]
     }
   ],
   "transitions": [
@@ -1931,6 +2198,34 @@
         "x": 19.75,
         "y": 0,
         "z": 13.05
+      },
+      "targetHeading": 0
+    },
+    {
+      "id": "transition.trimble-gallery.enter",
+      "fromAreaId": "old-town-square.central-plaza",
+      "fromInstanceId": "plaza.gallery-entrance",
+      "toAreaId": "old-town-square.trimble-gallery",
+      "toInstanceId": "gallery.front-door",
+      "triggerRadius": 0.72,
+      "targetPosition": {
+        "x": 0,
+        "y": 0,
+        "z": 4.5
+      },
+      "targetHeading": 0
+    },
+    {
+      "id": "transition.trimble-gallery.exit",
+      "fromAreaId": "old-town-square.trimble-gallery",
+      "fromInstanceId": "gallery.front-door",
+      "toAreaId": "old-town-square.central-plaza",
+      "toInstanceId": "plaza.gallery-entrance",
+      "triggerRadius": 0.72,
+      "targetPosition": {
+        "x": -11,
+        "y": 0,
+        "z": -15.4
       },
       "targetHeading": 0
     }

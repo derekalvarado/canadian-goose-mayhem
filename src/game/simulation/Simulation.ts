@@ -38,7 +38,7 @@ export interface ControllerDefinition {
   readonly verb?: string;
 }
 /** Capabilities that tasks and people look for instead of hard-coded object IDs. */
-export type EntityTag = "drink" | "pastry" | "tip-jar" | "music" | "order-cup" | "house" | "bell" | "guitar";
+export type EntityTag = "drink" | "pastry" | "tip-jar" | "music" | "order-cup" | "house" | "bell" | "guitar" | "art" | "pottery" | "glass" | "wood" | "sculpture" | "sign";
 export type EntityCondition = "clean" | "full" | "empty" | "spilled";
 /** A flat top (table, counter, shelf) that dropped or placed items rest on. */
 export interface PlacementSurface {
