@@ -122,6 +122,7 @@ export class WorldView extends THREE.Group {
     if (!gameplay && typeof view.userData.update !== "function" && typeof view.userData.syncState !== "function"
       && !getWorldAsset(instance.assetId)?.carryable) bakeStaticMeshes(view, fadeGroups);
     wrapper.add(view);
+    if (this.playableOnly && getWorldAsset(instance.assetId)?.gameplayRole === "goose-spawn") wrapper.visible = false;
     if (gameplay) {
       this.presentationViews.push(view);
       this.gameplayViews.set(instance.id, view);

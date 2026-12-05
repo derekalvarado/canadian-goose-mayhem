@@ -165,13 +165,24 @@ export function createAreaEntities(area: WorldArea, surfaces: readonly Placement
   });
 }
 
+function authoredGooseSpawn(area: WorldArea): { spawn: { x: number; y: number; z: number }; heading: number } | undefined {
+  const marker = area.instances.find((item) => getWorldAsset(item.assetId)?.gameplayRole === "goose-spawn");
+  if (!marker || !isWorldAreaPlayable(area, marker.transform.x, marker.transform.z)) return undefined;
+  const y = getWorldGroundHeight(area, marker.transform.x, marker.transform.z);
+  if (y === undefined) return undefined;
+  return { spawn: { x: marker.transform.x, y, z: marker.transform.z }, heading: marker.transform.rotationY };
+}
+
 export function createCentralPlazaRules(area: WorldArea, transitions: readonly WorldAreaTransition[] = []): WorldRules {
-  // Start out front of the stage, facing it, so the musician is close by; the
-  // older entry points remain fallbacks when an authored square has no clear spot there.
+  // Prefer an explicit placeable Goose spawn marker when authored on clear paving;
+  // otherwise start out front of the stage, facing it, with older fallbacks.
+  const customSpawn = authoredGooseSpawn(area);
   const stage = area.instances.find((item) => item.assetId === "oldtown.stage");
   const stageFront = stage ? worldPoint(stage, 0, PLAZA_SPAWN_STAGE_DISTANCE) : undefined;
-  const entrance = [...(stageFront ? [stageFront] : []), { x: -24, z: -3 }, { x: 11.5, z: 10.5 }, { x: -12, z: -3 }]
-    .find(point => isWorldAreaPlayable(area, point.x, point.z));
+  const entrance = customSpawn
+    ? customSpawn.spawn
+    : [...(stageFront ? [stageFront] : []), { x: -24, z: -3 }, { x: 11.5, z: 10.5 }, { x: -12, z: -3 }]
+        .find(point => isWorldAreaPlayable(area, point.x, point.z));
   if (!entrance) throw new Error("Central plaza has no clear entrance; clear a spawn location in the world editor");
   const surfaces = createAreaSurfaces(area);
   const entities = createAreaEntities(area, surfaces);
@@ -217,8 +228,10 @@ export function createCentralPlazaRules(area: WorldArea, transitions: readonly W
     radius: 0.72, factId: ENTER_SHOP_FACT_ID, guardedBy: janitorInstance?.id }] : [];
   return {
     areaId: area.id,
-    spawn: { x: entrance.x, y: getWorldGroundHeight(area, entrance.x, entrance.z)!, z: entrance.z },
-    spawnHeading: stage && entrance === stageFront ? Math.atan2(-(stage.transform.x - entrance.x), -(stage.transform.z - entrance.z)) : 0,
+    spawn: customSpawn ? customSpawn.spawn : { x: entrance.x, y: getWorldGroundHeight(area, entrance.x, entrance.z)!, z: entrance.z },
+    spawnHeading: customSpawn
+      ? customSpawn.heading
+      : stage && entrance === stageFront ? Math.atan2(-(stage.transform.x - entrance.x), -(stage.transform.z - entrance.z)) : 0,
     resolveMovement: (current, proposed, output) => { resolveWorldAreaMovement(area, current, proposed, output); },
     entities, janitor, splashKids, objectiveZones, surfaces, townsfolk: createPlazaTownsfolk(area, splashPad, entranceInstance, walk),
     musician: createPlazaMusician(area, entities, walk),
@@ -638,7 +651,8 @@ function createCoffeeShopCrew(area: WorldArea, surfaces: readonly PlacementSurfa
 }
 
 export function createCoffeeShopRules(area: WorldArea, transitions: readonly WorldAreaTransition[] = []): WorldRules {
-  const spawn = authoredSpawn(area, [
+  const customSpawn = authoredGooseSpawn(area);
+  const spawn = customSpawn?.spawn ?? authoredSpawn(area, [
     { x: 0, z: 5.6 },
     { x: 0, z: 4.4 },
     { x: 3.2, z: 5.6 },
@@ -650,7 +664,7 @@ export function createCoffeeShopRules(area: WorldArea, transitions: readonly Wor
   return {
     areaId: area.id,
     spawn,
-    spawnHeading: Math.PI,
+    spawnHeading: customSpawn?.heading ?? Math.PI,
     objectives: VILLAGE_TASKS,
     entities, surfaces, cafe: createCoffeeShopCrew(area, surfaces, entities, exits[0]?.triggerPosition),
     transitions: exits,
@@ -660,7 +674,8 @@ export function createCoffeeShopRules(area: WorldArea, transitions: readonly Wor
 
 /** Fallback rules keep newly authored non-plaza areas testable before they gain bespoke gameplay. */
 export function createAuthoredAreaRules(area: WorldArea, transitions: readonly WorldAreaTransition[] = []): WorldRules {
-  const spawn = authoredSpawn(area, [
+  const customSpawn = authoredGooseSpawn(area);
+  const spawn = customSpawn?.spawn ?? authoredSpawn(area, [
     { x: 0, z: 0 },
     { x: 0, z: 2 },
     { x: 2, z: 0 },
@@ -669,7 +684,7 @@ export function createAuthoredAreaRules(area: WorldArea, transitions: readonly W
   return {
     areaId: area.id,
     spawn,
-    spawnHeading: 0,
+    spawnHeading: customSpawn?.heading ?? 0,
     objectives: VILLAGE_TASKS,
     entities: createAreaEntities(area), surfaces: createAreaSurfaces(area),
     transitions: createAreaTransitions(area, transitions),

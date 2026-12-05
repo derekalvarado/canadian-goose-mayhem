@@ -63,7 +63,7 @@ export interface WorldAssetDefinition {
   readonly cleanupRole?: "trash-can" | "litter" | "trash-bag" | "litter-picker";
   /** How close a worker gets before using this cleanup affordance. */
   readonly cleanupRange?: number;
-  readonly gameplayRole?: "janitor" | "splash-kid" | "shop-entrance" | "barista" | "cafe-customer" | "cafe-worker"
+  readonly gameplayRole?: "janitor" | "splash-kid" | "shop-entrance" | "goose-spawn" | "barista" | "cafe-customer" | "cafe-worker"
     | "town-parent" | "town-walker" | "town-dog" | "cafe-patron" | "musician";
 }
 
@@ -308,6 +308,7 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
   { assetId: "litter.crumpled-paper", label: "Crumpled paper", category: "prop", halfWidth: 0.12, halfDepth: 0.12, colliders: [], warnForOverlap: false, cleanupRole: "litter", cleanupRange: 0.72, carryable: { interactionRange: 0.9, carryHeight: 0.7, carryDistance: 0.5 } },
   { assetId: "litter.food-tray", label: "Paper food tray", category: "prop", halfWidth: 0.22, halfDepth: 0.16, colliders: [], warnForOverlap: false, cleanupRole: "litter", cleanupRange: 0.72, carryable: { interactionRange: 0.9, carryHeight: 0.68, carryDistance: 0.5 } },
   { assetId: "gameplay.shop-entrance", label: "Shop entrance", category: "gameplay", halfWidth: 0.72, halfDepth: 0.42, colliders: [], warnForOverlap: false, gameplayRole: "shop-entrance" },
+  { assetId: "gameplay.goose-spawn", label: "Goose spawn", category: "gameplay", halfWidth: 0.45, halfDepth: 0.55, colliders: [], warnForOverlap: false, gameplayRole: "goose-spawn" },
   { assetId: "plaza.planter-cluster", label: "Planter cluster", category: "planting", halfWidth: 22, halfDepth: 18, retired: true, colliders: [
     { shape: "box", x: 19.35, z: -7.2, halfWidth: 1.45, halfDepth: 3.3 },
     { shape: "box", x: 19.35, z: 6.2, halfWidth: 1.45, halfDepth: 3.1 },

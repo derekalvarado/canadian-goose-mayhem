@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CANONICAL_PLAZA_LAYOUT } from "../src/game/plazaLayout.ts";
 import { getWorldAsset } from "../src/game/worldAssets.ts";
-import { getWorldGroundHeight, isWorldAreaPlayable, resolveWorldAreaMovement } from "../src/game/worldLevel.ts";
+import { createCentralPlazaRules, getWorldGroundHeight, isWorldAreaPlayable, resolveWorldAreaMovement } from "../src/game/worldLevel.ts";
 import {
   CANONICAL_WORLD_LAYOUT,
   CENTRAL_PLAZA_AREA_ID,
@@ -130,4 +130,14 @@ test("placed catalog colliders drive the same central-area traversal data as the
   const plaza = getWorldArea(CANONICAL_WORLD_LAYOUT);
   const fountain = plaza.instances.find((instance) => instance.id === FOUNTAIN_INSTANCE_ID)!;
   assert.equal(isWorldAreaPlayable(plaza, fountain.transform.x, fountain.transform.z), false);
+});
+
+test("placing a Goose spawn marker overrides the area spawn position and heading", () => {
+  const layout = cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
+  const plaza = getWorldArea(layout);
+  const marker = createInstance(plaza, "gameplay.goose-spawn", "plaza.goose-spawn", 2, 6);
+  marker.transform.rotationY = Math.PI / 2;
+  const rules = createCentralPlazaRules(plaza);
+  assert.deepEqual(rules.spawn, { x: 2, y: 0, z: 6 });
+  assert.equal(rules.spawnHeading, Math.PI / 2);
 });

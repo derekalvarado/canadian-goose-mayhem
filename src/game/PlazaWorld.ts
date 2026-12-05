@@ -229,6 +229,32 @@ function createShopEntranceMarker(): THREE.Group {
   mat.position.y = 0.013; mat.userData.gameplayMarker = "shop-entrance"; group.add(mat); return group;
 }
 
+/** Editor-only marker showing where the goose starts and which way (-Z) it faces. */
+function createGooseSpawnMarker(): THREE.Group {
+  const group = new THREE.Group();
+  group.name = "Goose spawn";
+  const ring = finishMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.024, 24), toonMaterial(PALETTE.goose.orange)), false);
+  ring.position.y = 0.012;
+  const disc = finishMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.028, 24), toonMaterial(PALETTE.goose.white)), false);
+  disc.position.y = 0.014;
+  // Forward arrow pointing along local -Z (spawnHeading = 0).
+  const arrow = finishMesh(new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 3), toonMaterial(PALETTE.goose.orange)), false);
+  arrow.rotation.x = -Math.PI / 2;
+  arrow.position.set(0, 0.04, -0.44);
+  // Stylized mini goose silhouette facing -Z so the marker reads clearly in the catalog and editor.
+  const body = finishMesh(new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), toonMaterial(PALETTE.goose.white)), false);
+  body.scale.set(0.85, 0.75, 1.3); body.position.set(0, 0.22, 0.04);
+  const neck = finishMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.26, 10), toonMaterial(PALETTE.goose.white)), false);
+  neck.position.set(0, 0.38, -0.1); neck.rotation.x = 0.12;
+  const head = finishMesh(new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 8), toonMaterial(PALETTE.goose.white)), false);
+  head.position.set(0, 0.51, -0.12);
+  const bill = finishMesh(new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.12, 8), toonMaterial(PALETTE.goose.orange)), false);
+  bill.rotation.x = -Math.PI / 2; bill.position.set(0, 0.5, -0.22);
+  group.userData.gameplayMarker = "goose-spawn";
+  group.add(ring, disc, arrow, body, neck, head, bill);
+  return group;
+}
+
 function registerCoffeeOcclusion(group: THREE.Group, groups: OcclusionFadeGroupRegistry, instanceId: string): THREE.Group {
   groups.register(instanceId, group);
   return group;
@@ -956,6 +982,7 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
     case "litter.crumpled-paper": return createCrumpledPaper();
     case "litter.food-tray": return createFoodTray();
     case "gameplay.shop-entrance": return createShopEntranceMarker();
+    case "gameplay.goose-spawn": return createGooseSpawnMarker();
     case "plaza.play-area": return createPlayArea();
     case "plaza.pavilion-stage": return createPavilion(groups, instanceId);
     case "plaza.cafe-table-set": return createBistroSet();
