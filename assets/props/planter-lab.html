@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pointed planter preview lab</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f2efe7; color: #293e39; font: 15px system-ui; }
+  #gl { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+  header.top { position: sticky; top: 0; z-index: 2; background: #f2efe7ee; padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; border-bottom: 1px solid #d8d2c2; }
+  h1 { margin: 0 16px 0 0; font-size: 20px; }
+  button { font: inherit; padding: 6px 14px; border: 1px solid #879b8b; background: #fffdf6; border-radius: 6px; cursor: pointer; }
+  button[aria-pressed="true"] { background: #315c52; color: white; }
+  .hint { margin-left: auto; font-size: 13px; opacity: .7; }
+  #cards { padding: 16px 24px 48px; display: grid; gap: 20px; }
+  .card { background: #fffdf6; border: 1px solid #d8d2c2; border-radius: 10px; padding: 12px 14px; }
+  .card header { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .card h2 { margin: 0; font-size: 17px; }
+  .meta { opacity: .6; font-size: 13px; }
+  .notes { margin: 4px 0 10px; opacity: .85; }
+  .views { display: grid; grid-template-columns: 1.5fr 1.3fr 1fr 1fr; gap: 10px; }
+  figure { margin: 0; min-width: 0; }
+  .view { height: 340px; border-radius: 6px; }
+  .view.orbit { cursor: grab; }
+  .view.orbit:active { cursor: grabbing; }
+  figcaption { text-align: center; font-size: 12px; opacity: .65; padding-top: 4px; }
+  body.zoom .views { grid-template-columns: 1fr 1fr; }
+  body.zoom .view { height: 500px; }
+  @media (max-width: 1000px) {
+    .views { grid-template-columns: 1fr 1fr; }
+    .view { height: 280px; }
+  }
+</style>
+<canvas id="gl"></canvas>
+<header class="top">
+  <h1>Planter preview lab</h1>
+  <button id="spin" aria-pressed="false" title="Slowly rotate the 3D views">Turntable</button>
+  <button id="colliders" aria-pressed="false" title="Show gameplay collision footprint">Colliders</button>
+  <button id="zoom" aria-pressed="false" title="Bigger views">Zoom</button>
+  <button id="reset">Reset view</button>
+  <span class="hint">Drag any 3D view to orbit · scroll to zoom</span>
+</header>
+<main id="cards"></main>
+<script type="module" src="/src/dev/planterLab/lab.ts"></script>
+</html>

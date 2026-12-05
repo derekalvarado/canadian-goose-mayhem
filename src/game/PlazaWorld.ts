@@ -1,5 +1,6 @@
 import { createBikeRack } from "./BikeRackView.ts";
 import { createGasMeterBank } from "./GasMeterBankView.ts";
+import { createPointedPlanter } from "./PointedPlanterView.ts";
 import { createGooseFountain } from "./GooseFountainView.ts";
 import { createCoffeeChair, createCoffeeTable } from "./CoffeeFurnitureView.ts";
 import { createBistroSet } from "./PlazaBistroView.ts";
@@ -1001,6 +1002,7 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
     case "oldtown.oval-inlay": return createTownInlay();
     case "oldtown.bench": return createTownBench();
     case "oldtown.flower-bed": return createTownBed();
+    case "oldtown.pointed-planter": return createPointedPlanter();
     case "oldtown.lamp": return createTownLamp();
     case "oldtown.light-span": return createTownLights();
     case "oldtown.fireplace": return createTownFireplace();

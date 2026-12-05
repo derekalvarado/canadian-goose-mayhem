@@ -241,6 +241,15 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
   { assetId: "oldtown.brewery-tank", label: "Brewery fermentation tank", category: "landmark", halfWidth: 2.5, halfDepth: 2.5, colliders: [{ shape: "circle", x: 0, z: 0, radius: 2.5 }], occludesCamera: true, blocksSight: true },
   { assetId: "oldtown.bench", label: "Old Town bench", category: "furniture", halfWidth: 1.125, halfDepth: 0.35, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 1.125, halfDepth: 0.35 }], occludesCamera: false },
   { assetId: "oldtown.flower-bed", label: "Stone-edged flower bed", category: "planting", halfWidth: 2.375, halfDepth: 0.925, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 2.375, halfDepth: 0.925 }], occludesCamera: false },
+  { assetId: "oldtown.pointed-planter", label: "Pointed plaza planter", category: "planting", halfWidth: 4.66, halfDepth: 1.58, colliders: [
+    { shape: "box", x: 0, z: 0, halfWidth: 2.95, halfDepth: 1.56 },
+    { shape: "box", x: -3.5, z: 0, halfWidth: 0.58, halfDepth: 0.86 },
+    { shape: "box", x: 3.5, z: 0, halfWidth: 0.58, halfDepth: 0.86 },
+    ...circlesAlong(2.95, 1.38, 4.46, 0, 5, 0.22),
+    ...circlesAlong(2.95, -1.38, 4.46, 0, 5, 0.22),
+    ...circlesAlong(-2.95, 1.38, -4.46, 0, 5, 0.22),
+    ...circlesAlong(-2.95, -1.38, -4.46, 0, 5, 0.22),
+  ], occludesCamera: false },
   { assetId: "oldtown.lamp", label: "Old Town banner lamp", category: "lighting", halfWidth: 1, halfDepth: 0.24, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 0.17, halfDepth: 0.17 }], occludesCamera: false },
   { assetId: "oldtown.fireplace", label: "Communal fireplace", category: "furniture", halfWidth: 1.4, halfDepth: 0.7, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 1.4, halfDepth: 0.7 }], occludesCamera: false },
   { assetId: "oldtown.gas-meter-bank", label: "Wall-mounted gas meter bank", category: "prop", halfWidth: 2.2, halfDepth: 0.6, colliders: [
