@@ -64,7 +64,7 @@ export interface WorldAssetDefinition {
   /** How close a worker gets before using this cleanup affordance. */
   readonly cleanupRange?: number;
   readonly gameplayRole?: "janitor" | "splash-kid" | "shop-entrance" | "goose-spawn" | "barista" | "cafe-customer" | "cafe-worker"
-    | "town-parent" | "town-walker" | "town-dog" | "cafe-patron" | "musician";
+    | "town-parent" | "town-walker" | "town-dog" | "cafe-patron" | "musician" | "gallery-shopkeeper" | "gallery-browser";
 }
 
 /** Evenly spaced circle colliders tracing a diagonal wall or fence, ends included. */
@@ -177,8 +177,14 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
     carryable: { interactionRange: 1.05, carryHeight: 0.62, carryDistance: 0.48 }, tags: ["art", "wood"] },
   { assetId: "gallery.goose-sculpture", label: "Folk-art goose figurine", category: "prop", halfWidth: 0.13, halfDepth: 0.13, colliders: [], warnForOverlap: false,
     carryable: { interactionRange: 1.05, carryHeight: 0.62, carryDistance: 0.48 }, tags: ["art", "sculpture"] },
-  { assetId: "gallery.do-not-touch-sign", label: "Do Not Touch sign", category: "prop", halfWidth: 0.12, halfDepth: 0.08, colliders: [], warnForOverlap: false,
+  { assetId: "gallery.do-not-touch-sign", label: "Do Not Touch sign", category: "prop", halfWidth: 0.26, halfDepth: 0.14, colliders: [], warnForOverlap: false,
     carryable: { interactionRange: 1.05, carryHeight: 0.62, carryDistance: 0.46 }, tags: ["sign"] },
+  { assetId: "gallery.masterpiece", label: "Gallery masterpiece shrine (candle shelf & hanging wire)", category: "landmark", halfWidth: 1.18, halfDepth: 0.56,
+    colliders: [{ shape: "box", x: 0, z: 0.26, halfWidth: 0.96, halfDepth: 0.27 }],
+    placementSurface: { kind: "counter", height: 0.79, halfWidth: 0.9, halfDepth: 0.24, x: 0, z: 0.26 },
+    activeTarget: { initialActive: false },
+    controller: { interactionOffset: { x: 1.04, y: 0.34, z: 0.42 }, range: 0.95, momentary: true, verb: "Pull wire" },
+    tags: ["art", "masterpiece"] },
   { assetId: "oldtown.street-piano", label: "Pianos About Town painted piano", category: "prop", halfWidth: 0.75, halfDepth: 0.36, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 0.74, halfDepth: 0.34 }], warnForOverlap: false,
     controller: { interactionOffset: { x: 0, y: 0, z: 0.68 }, range: 0.95, momentary: true, verb: "Play" }, activeTarget: { initialActive: false }, tags: ["piano"] },
   { assetId: "oldtown.piano-bench", label: "Painted piano bench", category: "furniture", halfWidth: 0.44, halfDepth: 0.19, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 0.43, halfDepth: 0.18 }], warnForOverlap: false },
@@ -296,6 +302,9 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
   { assetId: "plaza.walker-commuter", label: "Passer-by — commuter in a blazer", category: "character", halfWidth: 0.45, halfDepth: 0.45, colliders: [], warnForOverlap: false, gameplayRole: "town-walker" },
   { assetId: "plaza.walker-artist", label: "Passer-by — sketcher in a long coat", category: "character", halfWidth: 0.45, halfDepth: 0.45, colliders: [], warnForOverlap: false, gameplayRole: "town-walker" },
   { assetId: "plaza.street-musician", label: "Street musician (plays the stage, takes guitar breaks)", category: "character", halfWidth: 0.45, halfDepth: 0.45, colliders: [], warnForOverlap: false, gameplayRole: "musician" },
+  { assetId: "gallery.shopkeeper", label: "Gallery shopkeeper (minds the counter, answers the bell)", category: "character", halfWidth: 0.45, halfDepth: 0.45, colliders: [], warnForOverlap: false, gameplayRole: "gallery-shopkeeper" },
+  { assetId: "gallery.browser-critic", label: "Gallery browser — red coat", category: "character", halfWidth: 0.45, halfDepth: 0.45, colliders: [], warnForOverlap: false, gameplayRole: "gallery-browser" },
+  { assetId: "gallery.browser-bowtie", label: "Gallery browser — bow tie", category: "character", halfWidth: 0.45, halfDepth: 0.45, colliders: [], warnForOverlap: false, gameplayRole: "gallery-browser" },
   { assetId: "plaza.small-white-dog", label: "Small white dog (sits with the nearest parent)", category: "character", halfWidth: 0.25, halfDepth: 0.4, colliders: [], warnForOverlap: false, gameplayRole: "town-dog" },
   { assetId: "plaza.splash-faucet", label: "Splash-pad faucet", category: "gameplay", halfWidth: 0.4, halfDepth: 0.28, colliders: [{ shape: "circle", x: 0, z: 0, radius: 0.2 }], warnForOverlap: false, controller: { interactionOffset: { x: 0, y: 0.58, z: -0.19 }, range: 1.05 } },
   { assetId: "oldtown.guitar-stand", label: "Guitar stand", category: "prop", halfWidth: 0.22, halfDepth: 0.22, colliders: [], warnForOverlap: false },

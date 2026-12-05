@@ -123,21 +123,77 @@ export function createGooseSculpture(): THREE.Group {
   return group;
 }
 
-/** Small tabletop "DO NOT TOUCH" gallery easel sign (height ~0.24 m). */
+function hexCss(color: number): string {
+  return `#${color.toString(16).padStart(6, "0")}`;
+}
+
+let cachedSignTexture: THREE.CanvasTexture | undefined;
+function doNotTouchTexture(): THREE.CanvasTexture | undefined {
+  if (typeof document === "undefined") return undefined;
+  if (cachedSignTexture) return cachedSignTexture;
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 360;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return undefined;
+
+  ctx.fillStyle = hexCss(G.cubbyWhite);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Thick red gallery warning border & top bar.
+  ctx.strokeStyle = hexCss(G.neonRed);
+  ctx.lineWidth = 22;
+  ctx.strokeRect(18, 18, canvas.width - 36, canvas.height - 36);
+
+  ctx.fillStyle = hexCss(G.neonRed);
+  ctx.fillRect(28, 28, canvas.width - 56, 78);
+
+  ctx.fillStyle = hexCss(G.cubbyWhite);
+  ctx.font = "900 44px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("PLEASE", canvas.width / 2, 68);
+
+  ctx.fillStyle = hexCss(G.ink);
+  ctx.font = "900 92px system-ui, -apple-system, sans-serif";
+  ctx.fillText("DO NOT", canvas.width / 2, 178);
+  ctx.fillStyle = hexCss(G.neonRed);
+  ctx.fillText("TOUCH!", canvas.width / 2, 276);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  cachedSignTexture = texture;
+  return texture;
+}
+
+/** Chunky tabletop "DO NOT TOUCH!" gallery placard (width ~0.52 m, height ~0.40 m), angled toward the camera. */
 export function createDoNotTouchSign(): THREE.Group {
   const group = new THREE.Group();
   group.name = "do not touch sign";
-  const base = mesh(new THREE.BoxGeometry(0.22, 0.028, 0.11), G.brass);
-  base.position.y = 0.014;
-  const board = mesh(new THREE.BoxGeometry(0.22, 0.18, 0.02), G.cubbyWhite);
-  board.position.set(0, 0.11, 0);
-  board.rotation.x = -0.22;
-  const stripe = mesh(new THREE.BoxGeometry(0.18, 0.045, 0.024), G.neonRed, false);
-  stripe.position.set(0, 0.14, 0.004);
-  stripe.rotation.x = -0.22;
-  const textLine = mesh(new THREE.BoxGeometry(0.15, 0.022, 0.024), G.ink, false);
-  textLine.position.set(0, 0.08, 0.004);
-  textLine.rotation.x = -0.22;
-  group.add(base, board, stripe, textLine);
+
+  const base = mesh(new THREE.BoxGeometry(0.5, 0.04, 0.2), G.brass);
+  base.position.y = 0.02;
+
+  const tilt = -0.38;
+  const board = mesh(new THREE.BoxGeometry(0.52, 0.36, 0.034), G.cubbyWhite);
+  board.position.set(0, 0.21, 0);
+  board.rotation.x = tilt;
+
+  const texture = doNotTouchTexture();
+  if (texture) {
+    const faceMat = new THREE.MeshBasicMaterial({ map: texture });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.34), faceMat);
+    face.position.set(0, 0, 0.019);
+    board.add(face);
+  } else {
+    const stripe = mesh(new THREE.BoxGeometry(0.42, 0.08, 0.01), G.neonRed, false);
+    stripe.position.set(0, 0.08, 0.018);
+    const textLine = mesh(new THREE.BoxGeometry(0.36, 0.045, 0.01), G.ink, false);
+    textLine.position.set(0, -0.05, 0.018);
+    board.add(stripe, textLine);
+  }
+
+  group.add(base, board);
   return group;
 }

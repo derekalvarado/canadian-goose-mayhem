@@ -40,13 +40,19 @@ const BEAK_GRIPS: Readonly<Record<string, Readonly<{ offset: THREE.Vector3Tuple;
   "gallery.blown-glass": { offset: [0, -0.24, 0.01] },
   "gallery.wood-bowl": { offset: [0, -0.14, 0.01] },
   "gallery.goose-sculpture": { offset: [0, -0.26, 0.01] },
-  "gallery.do-not-touch-sign": { offset: [0, -0.18, 0.01] },
+  "gallery.do-not-touch-sign": { offset: [0, -0.34, 0.02] },
 };
 /** How people hold things: the prop sits `inward` of the palm (toward their middle) and `below` it. */
 const HAND_GRIPS: Readonly<Record<string, Readonly<{ inward: number; below: number }>>> = {
   "coffee.mug": { inward: 0.075, below: 0.06 },
   "coffee.order-cup": { inward: 0.06, below: 0.09 },
   "coffee.tip-jar": { inward: 0.09, below: 0.12 },
+  "gallery.ceramic-vase": { inward: 0.08, below: 0.14 },
+  "gallery.terracotta-pot": { inward: 0.08, below: 0.12 },
+  "gallery.blown-glass": { inward: 0.07, below: 0.1 },
+  "gallery.wood-bowl": { inward: 0.08, below: 0.06 },
+  "gallery.goose-sculpture": { inward: 0.08, below: 0.1 },
+  "gallery.do-not-touch-sign": { inward: 0.08, below: 0.16 },
 };
 const DEFAULT_HAND_GRIP = { inward: 0.05, below: 0.05 };
 const HAND_POINT = new THREE.Vector3();
@@ -305,6 +311,11 @@ export class WorldView extends THREE.Group {
       const wrapper = this.instances.get(person.id); const view = this.gameplayViews.get(person.id);
       if (wrapper) { wrapper.position.set(person.position.x, person.position.y, person.position.z); wrapper.rotation.y = person.heading; }
       if (view instanceof TownspersonView) view.setState(person);
+    }
+    for (const person of snapshot.galleryPeople ?? []) {
+      const wrapper = this.instances.get(person.id); const view = this.gameplayViews.get(person.id);
+      if (wrapper) { wrapper.position.set(person.position.x, person.position.y, person.position.z); wrapper.rotation.y = person.heading; }
+      if (view instanceof TownspersonView) view.setGalleryState(person);
     }
     if (musician) {
       const wrapper = this.instances.get(musician.id);

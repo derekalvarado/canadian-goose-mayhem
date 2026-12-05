@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 39,
+  "canonicalRevision": 42,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -2406,20 +2406,20 @@
           "assetId": "gallery.salon-wall-cluster",
           "label": "Salon art and ceramic plate wall",
           "transform": {
-            "x": 2.2,
+            "x": -4.6,
             "y": 0,
             "z": -5.76,
             "rotationY": 0
           }
         },
         {
-          "id": "gallery.painting-nw",
-          "assetId": "gallery.wall-painting-landscape",
-          "label": "Colorado foothills painting",
+          "id": "gallery.masterpiece",
+          "assetId": "gallery.masterpiece",
+          "label": "Prized gallery portrait",
           "transform": {
-            "x": -4.6,
+            "x": 2.2,
             "y": 0,
-            "z": -5.76,
+            "z": -5.82,
             "rotationY": 0
           }
         },
@@ -2472,9 +2472,9 @@
           "assetId": "gallery.do-not-touch-sign",
           "label": "Do Not Touch sign",
           "transform": {
-            "x": -4.9,
-            "y": 0.96,
-            "z": 2.65,
+            "x": 2.2,
+            "y": 0.79,
+            "z": -5.54,
             "rotationY": 0
           }
         },
@@ -2505,7 +2505,7 @@
           "assetId": "gallery.card-bin",
           "label": "Greeting card and print bin",
           "transform": {
-            "x": -4.6,
+            "x": -6.45,
             "y": 0,
             "z": -5.4,
             "rotationY": 0
@@ -2708,12 +2708,49 @@
             "z": 4.5,
             "rotationY": 0
           }
+        },
+        {
+          "id": "gallery.shopkeeper",
+          "assetId": "gallery.shopkeeper",
+          "label": "Co-op shopkeeper",
+          "transform": {
+            "x": -4.6,
+            "y": 0,
+            "z": 1.15,
+            "rotationY": 3.141592653589793
+          }
+        },
+        {
+          "id": "gallery.browser-1",
+          "assetId": "gallery.browser-critic",
+          "label": "Art browser (red coat)",
+          "transform": {
+            "x": 1.6,
+            "y": 0,
+            "z": -1.55,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "gallery.browser-2",
+          "assetId": "gallery.browser-bowtie",
+          "label": "Art browser (bow tie)",
+          "transform": {
+            "x": 4.5,
+            "y": 0,
+            "z": 3.25,
+            "rotationY": 0
+          }
         }
       ],
       "controlLinks": [
         {
           "controllerId": "gallery.desk-bell",
           "targetId": "gallery.desk-bell"
+        },
+        {
+          "controllerId": "gallery.masterpiece",
+          "targetId": "gallery.masterpiece"
         }
       ]
     }

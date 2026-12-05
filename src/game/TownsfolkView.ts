@@ -7,6 +7,7 @@ import { toonMaterial } from "./toonMaterial.ts";
 import { createTownsfolkModel, TOWNSFOLK_COLORS, type TownsfolkLook } from "./TownsfolkModel.ts";
 import { TOWNSFOLK_RUNNERS } from "./townsfolkTuning.ts";
 import type { CafePersonState } from "./simulation/cafeCrew.ts";
+import type { GalleryPersonState } from "./simulation/galleryCrew.ts";
 import type { DogState, TownActivity, TownspersonState } from "./simulation/townsfolk.ts";
 
 /**
@@ -84,6 +85,20 @@ export function patronClipFor(person: Pick<CafePersonState, "activity" | "seated
   return "idle";
 }
 
+/** Gallery shopkeeper and art browsers reuse the townsfolk rig clips. */
+export function galleryClipFor(person: Pick<GalleryPersonState, "activity" | "moving" | "heldEntityId">): string {
+  if (person.activity === "chasing") return "run";
+  if (person.moving) return person.heldEntityId ? "carry" : "walk";
+  switch (person.activity) {
+    case "greeting": return "greet";
+    case "admiring": return "watch";
+    case "clapping": return "clap";
+    case "shooing": return "shoo";
+    case "startled": return "look";
+    default: return "idle";
+  }
+}
+
 /** A parent, passer-by, or café regular: toon-shaded rig, a phone or a coffee in hand, and a surprised mouth. */
 export class TownspersonView extends RiggedCharacterView {
   readonly look: TownsfolkLook;
@@ -135,13 +150,13 @@ export class TownspersonView extends RiggedCharacterView {
   }
 
   /** Shows a prop in hand and opens the mouth for surprised or noisy moments. */
-  private present(clip: string, open: boolean, hidden: boolean, cupOnTable = false): void {
+  private present(clip: string, open: boolean, hidden: boolean, cupOnTable = false, allowCup = true): void {
     this.visible = !hidden;
     this.playAnimation(clip, 0.25);
     this.phone.visible = clip === "phone" || clip === "film" || clip === "sit-phone";
-    const sipping = clip === "sit-sip" || clip === "bench-sip" || clip === "carry";
+    const sipping = allowCup && (clip === "sit-sip" || clip === "bench-sip" || clip === "carry");
     this.holdCup(sipping || !cupOnTable);
-    this.cup.visible = sipping || cupOnTable || (this.look === "beard-dad" && (clip === "sit" || clip === "sit-look"));
+    this.cup.visible = allowCup && (sipping || cupOnTable || (this.look === "beard-dad" && (clip === "sit" || clip === "sit-look")));
     if (!this.mouths && this.activeClip) {
       const mouths = { closed: [] as THREE.Object3D[], open: [] as THREE.Object3D[] };
       this.traverse((object) => {
@@ -166,6 +181,12 @@ export class TownspersonView extends RiggedCharacterView {
     this.userData.gameplayState = person.activity;
     const clip = patronClipFor(person);
     this.present(clip, /shoo/.test(clip), person.activity === "away", person.seated);
+  }
+
+  setGalleryState(person: GalleryPersonState): void {
+    this.userData.gameplayState = person.activity;
+    const clip = galleryClipFor(person);
+    this.present(clip, /shoo|clap|look/.test(clip), false, false, false);
   }
 }
 

@@ -1,10 +1,11 @@
 import { getWorldAsset, type WorldAssetCollider } from "./worldAssets.ts";
-import { CENTRAL_PLAZA_AREA_ID, COFFEE_SHOP_AREA_ID, isWorldChunkPlayable, type WorldArea, type WorldAreaTransition, type WorldInstance } from "./worldLayout.ts";
+import { CENTRAL_PLAZA_AREA_ID, COFFEE_SHOP_AREA_ID, isWorldChunkPlayable, TRIMBLE_GALLERY_AREA_ID, type WorldArea, type WorldAreaTransition, type WorldInstance } from "./worldLayout.ts";
 import { SPLASH_KID_FLEE_SPEED, SPLASH_KID_PLAY_SPEEDS, splashKidVariantOf } from "./splashKidTuning.ts";
 import { BAKER_TUNING, BARISTA_TUNING, cafeVariantOf, CUSTOMER_SHARED_TUNING, CUSTOMER_TUNING } from "./cafeTuning.ts";
 import { ENTER_SHOP_FACT_ID, ENTER_SHOP_OBJECTIVE_ID, VILLAGE_TASKS } from "./challenges.ts";
 import type { AreaTransitionDefinition, PlacementSurface, Position, WorldEntityDefinition, WorldRules } from "./simulation/Simulation.ts";
 import type { BaristaDefinition, CafeCrewDefinition, CafeRoutes, CustomerDefinition, PatronDefinition, PatronService, WorkerDefinition, WorkerStation, WorkerTask } from "./simulation/cafeCrew.ts";
+import type { BrowserDefinition, GalleryCrewDefinition, GalleryPedestalSpot, ShopkeeperDefinition } from "./simulation/galleryCrew.ts";
 import type { DogDefinition, TownGraph, TownSeat, TownsfolkDefinition, TownspersonDefinition, TownSpot } from "./simulation/townsfolk.ts";
 import type { MusicianDefinition } from "./simulation/musician.ts";
 import { MUSICIAN_STAGE_PLACES, MUSICIAN_TUNING } from "./musicianTuning.ts";
@@ -692,9 +693,124 @@ export function createAuthoredAreaRules(area: WorldArea, transitions: readonly W
   };
 }
 
+function createTrimbleGalleryCrew(area: WorldArea, surfaces: readonly PlacementSurface[], entities: readonly WorldEntityDefinition[], exitPoint?: Readonly<Position>): GalleryCrewDefinition | undefined {
+  const shopkeeperInstance = area.instances.find((item) => getWorldAsset(item.assetId)?.gameplayRole === "gallery-shopkeeper");
+  const browserInstances = area.instances.filter((item) => getWorldAsset(item.assetId)?.gameplayRole === "gallery-browser");
+  if (!shopkeeperInstance && browserInstances.length === 0) return undefined;
+  const walk = createWalkMap(area);
+  const counter = area.instances.find((item) => item.assetId === "gallery.checkout-counter");
+  const counterSpot = counter
+    ? { position: worldPoint(counter, 0, -1.25), heading: counter.transform.rotationY + Math.PI }
+    : shopkeeperInstance
+      ? { position: { x: shopkeeperInstance.transform.x, y: shopkeeperInstance.transform.y, z: shopkeeperInstance.transform.z }, heading: shopkeeperInstance.transform.rotationY }
+      : { position: position(-4.6, 1.35), heading: Math.PI };
+  // Sort pedestals clockwise around the gallery center so visitors flow around the room in one direction.
+  const pedestals: GalleryPedestalSpot[] = surfaces.filter((surface) => surface.kind === "table")
+    .sort((a, b) => Math.atan2(a.position.z, a.position.x) - Math.atan2(b.position.z, b.position.x))
+    .flatMap((surface) => {
+      // Prefer a clear spot with elbow room all around so people don't wedge between a pedestal and a case.
+      const offsets = [[0, 1.15], [0, -1.15], [1.15, 0], [-1.15, 0], [0, 1.05], [0, -1.05], [-1.05, 0], [1.05, 0]] as const;
+      const candidates = offsets.map(([dx, dz]) => position(surface.position.x + dx, surface.position.z + dz));
+      const approach = candidates.find((candidate) => walk.clear(candidate.x, candidate.z))
+        ?? candidates.find((candidate) => walk.open(candidate.x, candidate.z))
+        ?? position(surface.position.x, surface.position.z + 1.05);
+      const heading = Math.atan2(-(surface.position.x - approach.x), -(surface.position.z - approach.z));
+      return [{ surfaceId: surface.id, approach, heading }];
+    });
+  const shopkeeper: ShopkeeperDefinition | undefined = shopkeeperInstance ? {
+    id: shopkeeperInstance.id,
+    look: "artist",
+    position: { x: shopkeeperInstance.transform.x, y: shopkeeperInstance.transform.y, z: shopkeeperInstance.transform.z },
+    heading: shopkeeperInstance.transform.rotationY,
+    counterSpot,
+    walkSpeed: 1.55,
+    jogSpeed: 2.85,
+    noticeRadius: 4.8,
+    shooReach: 1.15,
+    chaseSeconds: 5.5,
+    counterSeconds: 7.5,
+    patrolSeconds: 4.2,
+    greetSeconds: 2.4,
+    shooSeconds: 0.9,
+    startleRadius: 2.6,
+    startleSeconds: 1.1,
+    exitPoint,
+    evictSeconds: 20,
+  } : undefined;
+  const browsers: BrowserDefinition[] = browserInstances.map((item) => ({
+    id: item.id,
+    look: item.assetId === "gallery.browser-bowtie" ? "bow-tie" : "red-coat",
+    position: { x: item.transform.x, y: item.transform.y, z: item.transform.z },
+    heading: item.transform.rotationY,
+    walkSpeed: 1.25,
+    admireSeconds: { min: 4.5, max: 7 },
+    startleRadius: 2.6,
+    startleSeconds: 1.2,
+  }));
+  const counterWaypoints = counter
+    ? [worldPoint(counter, -2.15, -1.25), worldPoint(counter, -2.15, 0), worldPoint(counter, -2.15, 1.25)]
+      .filter((point) => walk.open(point.x, point.z))
+    : [];
+  const masterpiece = area.instances.find((item) => item.assetId === "gallery.masterpiece");
+  const masterpieceWaypoints = masterpiece
+    ? [worldPoint(masterpiece, 0, 1.35), worldPoint(masterpiece, -1.8, 2.2), worldPoint(masterpiece, -1.8, 3.6)]
+      .filter((point) => walk.open(point.x, point.z))
+    : [];
+  const destinations = [
+    counterSpot.position,
+    ...counterWaypoints,
+    ...masterpieceWaypoints,
+    ...pedestals.map((pedestal) => pedestal.approach),
+    ...(shopkeeper ? [shopkeeper.position] : []),
+    ...browsers.map((browser) => browser.position),
+  ];
+  const homePedestals: Record<string, string> = {};
+  for (const entity of entities) {
+    if (!entity.tags?.includes("art")) continue;
+    const surface = surfaceUnder(surfaces, entity.position.x, entity.position.z);
+    if (surface?.kind === "table") homePedestals[entity.id] = surface.id;
+  }
+  const graph = createTownGraph(area, destinations, walk);
+  // Link sequential aisle waypoints (counter pass-through & masterpiece aisle) so the shopkeeper walks directly through them.
+  const edges = [...graph.edges];
+  const linkChain = (startIndex: number, points: readonly Position[]) => {
+    for (let i = 0; i < points.length - 1; i += 1) {
+      if (walk.segmentOpen(points[i], points[i + 1])) edges.push([startIndex + i, startIndex + i + 1]);
+    }
+  };
+  const destStart = graph.nodes.length - destinations.length;
+  linkChain(destStart + 1, counterWaypoints);
+  linkChain(destStart + 1 + counterWaypoints.length, masterpieceWaypoints);
+  return { shopkeeper, browsers, pedestals, homePedestals, graph: { nodes: graph.nodes, edges }, canPass: walk.segmentOpen };
+}
+
+export function createTrimbleGalleryRules(area: WorldArea, transitions: readonly WorldAreaTransition[] = []): WorldRules {
+  const customSpawn = authoredGooseSpawn(area);
+  const spawn = customSpawn?.spawn ?? authoredSpawn(area, [
+    { x: 0, z: 4.5 },
+    { x: 0, z: 3.5 },
+    { x: 0, z: 0 },
+  ]);
+  const surfaces = createAreaSurfaces(area);
+  const entities = createAreaEntities(area, surfaces);
+  const exits = createAreaTransitions(area, transitions);
+  return {
+    areaId: area.id,
+    spawn,
+    spawnHeading: customSpawn?.heading ?? 0,
+    objectives: VILLAGE_TASKS,
+    entities,
+    surfaces,
+    gallery: createTrimbleGalleryCrew(area, surfaces, entities, exits[0]?.triggerPosition),
+    transitions: exits,
+    resolveMovement: (current, proposed, output) => { resolveWorldAreaMovement(area, current, proposed, output); },
+  };
+}
+
 export function createWorldRules(area: WorldArea, transitions: readonly WorldAreaTransition[] = []): WorldRules {
   if (area.id === CENTRAL_PLAZA_AREA_ID) return createCentralPlazaRules(area, transitions);
   if (area.id === COFFEE_SHOP_AREA_ID) return createCoffeeShopRules(area, transitions);
+  if (area.id === TRIMBLE_GALLERY_AREA_ID) return createTrimbleGalleryRules(area, transitions);
   return createAuthoredAreaRules(area, transitions);
 }
 

@@ -122,6 +122,11 @@ export class GameAudio {
     this.tones(chord.map((freq, idx) => [freq, idx * 0.032, 0.72] as const), 0.11, "triangle");
   }
 
+  /** A snapped wire twang followed by a wooden frame crashing onto the gallery floor. */
+  playMasterpieceCrash(): void {
+    this.tones([[587, 0, 0.11], [311, 0.05, 0.14], [148, 0.24, 0.22], [96, 0.27, 0.32], [118, 0.33, 0.18]], 0.15, "sawtooth");
+  }
+
   /** A short "order up" pair of notes when the barista calls out an order. */
   playOrderCalled(): void {
     this.tones([[659, 0, 0.25], [523, 0.16, 0.35]], 0.07, "sine");

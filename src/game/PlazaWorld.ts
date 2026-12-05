@@ -1,4 +1,5 @@
 import { createBikeRack } from "./BikeRackView.ts";
+import { createGalleryMasterpiece } from "./GalleryMasterpieceView.ts";
 import { createGasMeterBank } from "./GasMeterBankView.ts";
 import { createPointedPlanter } from "./PointedPlanterView.ts";
 import { createGooseFountain } from "./GooseFountainView.ts";
@@ -956,6 +957,7 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
     case "gallery.wood-bowl": return createTurnedWoodBowl();
     case "gallery.goose-sculpture": return createGooseSculpture();
     case "gallery.do-not-touch-sign": return createDoNotTouchSign();
+    case "gallery.masterpiece": return createGalleryMasterpiece();
     case "oldtown.street-piano": return createStreetPiano();
     case "oldtown.piano-bench": return createPianoBench();
     case "oldtown.trimble-brick-path": return createTrimbleBrickPath();
@@ -976,6 +978,9 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
     case "prop.guitar": return createGuitar();
     case "oldtown.guitar-stand": return createGuitarStand();
     case "plaza.street-musician": return new MusicianView();
+    case "gallery.shopkeeper": return new TownspersonView("artist");
+    case "gallery.browser-critic": return new TownspersonView("red-coat");
+    case "gallery.browser-bowtie": return new TownspersonView("bow-tie");
     case "prop.trash-bag": return createTrashBag();
     case "prop.litter-picker": return createLitterPicker();
     case "litter.chip-bag": return createChipBag();

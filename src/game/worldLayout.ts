@@ -46,6 +46,8 @@ const SOUTH_ROAD_ALIGN_REVISION = 36;
 const NORTH_PLAZA_REALIGN_REVISION = 37;
 const ROTATION_EXPORT_FIX_REVISION = 38;
 const FOUNTAIN_PIANO_ALIGN_REVISION = 39;
+const GALLERY_CREW_CONTENT_REVISION = 40;
+const GALLERY_MASTERPIECE_REVISION = 42;
 export const PRE_REBUILD_LAYOUT_STORAGE_KEY = "goose-game-2.world-layout.before-old-town.v4";
 
 export interface WorldTransform { x: number; y: number; z: number; rotationY: number }
@@ -1123,6 +1125,73 @@ function applyFountainPianoAlign(layout: WorldLayout, store?: WorldLayoutStorage
   return validated;
 }
 
+const GALLERY_CREW_INSTANCE_IDS = ["gallery.shopkeeper", "gallery.browser-1", "gallery.browser-2"] as const;
+
+/** Adds the co-op shopkeeper and art browsers inside Trimble Court Artisans once to older drafts. */
+function addGalleryCrewContent(layout: WorldLayout, store?: WorldLayoutStorage): WorldLayout {
+  if (layout.canonicalRevision >= GALLERY_CREW_CONTENT_REVISION) return layout;
+  const updated = cloneWorldLayout(layout);
+  const gallery = updated.areas.find((area) => area.id === TRIMBLE_GALLERY_AREA_ID);
+  const canonicalGallery = CANONICAL_WORLD_LAYOUT.areas.find((area) => area.id === TRIMBLE_GALLERY_AREA_ID);
+  if (gallery && canonicalGallery) {
+    for (const id of GALLERY_CREW_INSTANCE_IDS) {
+      const canonicalItem = canonicalGallery.instances.find((item) => item.id === id);
+      if (canonicalItem && !gallery.instances.some((item) => item.id === id)) {
+        gallery.instances.push({ ...canonicalItem, transform: { ...canonicalItem.transform } });
+      }
+    }
+  }
+  updated.canonicalRevision = GALLERY_CREW_CONTENT_REVISION;
+  const validated = validateWorldLayout(updated);
+  if (store) {
+    try { store.setItem(WORLD_LAYOUT_STORAGE_KEY, serializeWorldLayout(validated)); }
+    catch (error) { console.warn("Keeping the previous world because the gallery crew could not be saved", error); return layout; }
+  }
+  return validated;
+}
+
+/** Adds the candlelit masterpiece shrine with breakable wire and moves the Do Not Touch sign onto its shelf once to older drafts. */
+function addGalleryMasterpieceContent(layout: WorldLayout, store?: WorldLayoutStorage): WorldLayout {
+  if (layout.canonicalRevision >= GALLERY_MASTERPIECE_REVISION) return layout;
+  const updated = cloneWorldLayout(layout);
+  const gallery = updated.areas.find((area) => area.id === TRIMBLE_GALLERY_AREA_ID);
+  const canonicalGallery = CANONICAL_WORLD_LAYOUT.areas.find((area) => area.id === TRIMBLE_GALLERY_AREA_ID);
+  if (gallery && canonicalGallery) {
+    gallery.instances = gallery.instances.filter((item) => item.id !== "gallery.painting-nw");
+    const salon = gallery.instances.find((item) => item.id === "gallery.salon-north");
+    const canonicalSalon = canonicalGallery.instances.find((item) => item.id === "gallery.salon-north");
+    if (salon && canonicalSalon && salon.transform.x === 2.2 && salon.transform.z === -5.76) {
+      salon.transform = { ...canonicalSalon.transform };
+    }
+    const canonicalMasterpiece = canonicalGallery.instances.find((item) => item.id === "gallery.masterpiece");
+    const existingMasterpiece = gallery.instances.find((item) => item.id === "gallery.masterpiece");
+    if (canonicalMasterpiece) {
+      if (!existingMasterpiece) gallery.instances.push({ ...canonicalMasterpiece, transform: { ...canonicalMasterpiece.transform } });
+      else if (existingMasterpiece.transform.x === -4.4 && existingMasterpiece.transform.z === -5.82) existingMasterpiece.transform = { ...canonicalMasterpiece.transform };
+    }
+    const sign = gallery.instances.find((item) => item.id === "gallery.do-not-touch-sign");
+    const canonicalSign = canonicalGallery.instances.find((item) => item.id === "gallery.do-not-touch-sign");
+    if (sign && canonicalSign && ((sign.transform.x === -4.9 && sign.transform.z === 2.65) || (sign.transform.x === -4.4 && sign.transform.z === -5.54))) {
+      sign.transform = { ...canonicalSign.transform };
+    }
+    const cardBin = gallery.instances.find((item) => item.id === "gallery.card-bin-nw");
+    const canonicalBin = canonicalGallery.instances.find((item) => item.id === "gallery.card-bin-nw");
+    if (cardBin && canonicalBin && cardBin.transform.x === -4.6 && cardBin.transform.z === -5.4) {
+      cardBin.transform = { ...canonicalBin.transform };
+    }
+    if (!gallery.controlLinks.some((link) => link.controllerId === "gallery.masterpiece")) {
+      gallery.controlLinks.push({ controllerId: "gallery.masterpiece", targetId: "gallery.masterpiece" });
+    }
+  }
+  updated.canonicalRevision = GALLERY_MASTERPIECE_REVISION;
+  const validated = validateWorldLayout(updated);
+  if (store) {
+    try { store.setItem(WORLD_LAYOUT_STORAGE_KEY, serializeWorldLayout(validated)); }
+    catch (error) { console.warn("Keeping the previous world because the gallery masterpiece could not be saved", error); return layout; }
+  }
+  return validated;
+}
+
 export function loadPreviousWorldLayout(store = storage()): WorldLayout | undefined {
   try {
     const raw = store?.getItem(PRE_REBUILD_LAYOUT_STORAGE_KEY);
@@ -1136,9 +1205,9 @@ export function loadPreviousWorldLayout(store = storage()): WorldLayout | undefi
 export function loadWorldLayout(store = storage()): WorldLayout {
   try {
     const saved = store?.getItem(WORLD_LAYOUT_STORAGE_KEY);
-    if (saved) return applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migrateStreetJanitor(validateWorldLayout(JSON.parse(saved))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store);
+    if (saved) return addGalleryMasterpieceContent(addGalleryCrewContent(applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migrateStreetJanitor(validateWorldLayout(JSON.parse(saved))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store);
     const legacy = store?.getItem(PLAZA_LAYOUT_STORAGE_KEY);
-    return legacy ? applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migratePlazaLayout(validatePlazaLayout(JSON.parse(legacy))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store) : cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
+    return legacy ? addGalleryMasterpieceContent(addGalleryCrewContent(applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migratePlazaLayout(validatePlazaLayout(JSON.parse(legacy))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store) : cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
   } catch (error) {
     console.warn("Ignoring invalid saved world layout", error);
     return cloneWorldLayout(CANONICAL_WORLD_LAYOUT);

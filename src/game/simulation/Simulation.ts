@@ -3,6 +3,9 @@ import { CafeCrew, type CafeCrewDefinition, type CafePersonState, type CafeWorld
 import { CHARACTER_MASS, CHARACTER_RADIUS, resolveCharacterCollisions, steerAroundCharacters, type AvoidanceObstacle, type CharacterBody } from "./characterCollision.ts";
 import { Townsfolk, type DogState, type TownsfolkDefinition, type TownspersonState } from "./townsfolk.ts";
 import { GUITAR_TWANG_FACT_ID, Musician, type HeardNoise, type MusicianDefinition, type MusicianState, type MusicianWorld } from "./musician.ts";
+import { GalleryCrew, type GalleryCrewDefinition, type GalleryPersonState, type GalleryWorld } from "./galleryCrew.ts";
+
+export const PIANO_PLAYED_FACT_ID = "oldtown.piano-played";
 
 export interface Position { x: number; y: number; z: number }
 export type PlayerId = "goose" | "goose-2";
@@ -38,7 +41,7 @@ export interface ControllerDefinition {
   readonly verb?: string;
 }
 /** Capabilities that tasks and people look for instead of hard-coded object IDs. */
-export type EntityTag = "drink" | "pastry" | "tip-jar" | "music" | "order-cup" | "house" | "bell" | "guitar" | "art" | "pottery" | "glass" | "wood" | "sculpture" | "sign" | "piano";
+export type EntityTag = "drink" | "pastry" | "tip-jar" | "music" | "order-cup" | "house" | "bell" | "guitar" | "art" | "pottery" | "glass" | "wood" | "sculpture" | "sign" | "piano" | "masterpiece";
 export type EntityCondition = "clean" | "full" | "empty" | "spilled";
 /** A flat top (table, counter, shelf) that dropped or placed items rest on. */
 export interface PlacementSurface {
@@ -133,6 +136,8 @@ export interface WorldSnapshot {
   readonly dogs?: readonly DogState[];
   /** The street musician on the square's stage, when there is one. */
   readonly musician?: MusicianState;
+  /** Co-op shopkeeper and art browsers inside Trimble Court Artisans. */
+  readonly galleryPeople?: readonly GalleryPersonState[];
 }
 export type GameplayEvent =
   | { readonly type: "goose-honked"; readonly actorId: PlayerId; readonly position: Readonly<Position> }
@@ -165,6 +170,7 @@ export interface WorldRules {
   readonly cafe?: CafeCrewDefinition;
   readonly townsfolk?: TownsfolkDefinition;
   readonly musician?: MusicianDefinition;
+  readonly gallery?: GalleryCrewDefinition;
   resolveMovement(current: Readonly<Position>, proposed: Readonly<Position>, output: Position): void;
 }
 
@@ -280,6 +286,7 @@ export class Simulation {
   private readonly cafe?: CafeCrew;
   private readonly town?: Townsfolk;
   private readonly musician?: Musician;
+  private readonly gallery?: GalleryCrew;
   private dragPhase = 0;
   private heading = 0; private turnAmount = 0; private wingsSpread = false; private sneaking = false; private threatening = false;
   private accumulator = 0; private honkQueued = false; private interactionQueued = false;
@@ -333,6 +340,7 @@ export class Simulation {
       if (!this.entitiesById.get(rules.musician.guitarId)?.definition.carryable) throw new Error(`Musician has no guitar: ${rules.musician.guitarId}`);
       this.musician = new Musician(rules.musician);
     }
+    if (rules.gallery) this.gallery = new GalleryCrew(rules.gallery);
     this.reset();
     if (sessionState) this.restoreSessionState(sessionState);
   }
@@ -385,7 +393,8 @@ export class Simulation {
       splashKids: this.splashKids.map((child) => ({ id: child.definition.id, position: { ...child.position }, heading: child.heading,
         activity: child.activity, activitySecondsRemaining: child.activitySecondsRemaining })),
       durableFacts: [...this.durableFacts], cafePeople: this.cafe?.snapshot() ?? [],
-      townsfolk: this.town?.snapshot() ?? [], dogs: this.town?.dogSnapshot() ?? [], musician: this.musician?.snapshot() };
+      townsfolk: this.town?.snapshot() ?? [], dogs: this.town?.dogSnapshot() ?? [], musician: this.musician?.snapshot(),
+      galleryPeople: this.gallery?.snapshot() ?? [] };
   }
   get objectiveList(): readonly Readonly<{ id: string; description: string; areaId?: string; needsTwoGeese?: boolean; completed: boolean }>[] {
     return this.rules.objectives.map((objective) => ({ id: objective.id, description: objective.description, areaId: objective.areaId,
@@ -554,6 +563,7 @@ export class Simulation {
     this.cafe?.reset();
     this.town?.reset();
     this.musician?.reset();
+    this.gallery?.reset();
     if (this.janitor) {
       const janitor = this.janitor;
       Object.assign(janitor.position, janitor.definition.position); janitor.heading = janitor.definition.heading;
@@ -638,6 +648,7 @@ export class Simulation {
       .map((player) => ({ position: player.position, startling: honked || secondHonked || player.wingsSpread || player.threatening })), events, FIXED_STEP,
       this.splashKids.filter((child) => child.activity === "frightened" || child.activity === "crying").map((child) => child.position), this.avoidance);
     this.musician?.update(this.musicianWorld(events, [...(honked ? ["goose" as const] : []), ...(secondHonked ? ["goose-2" as const] : [])]), events, FIXED_STEP, this.avoidance, resolve);
+    this.gallery?.step(FIXED_STEP, this.galleryWorld(events, honked || secondHonked), this.avoidance, resolve);
     this.separateCharacters(janitorMoved, movedKids);
     this.syncOwnedEntities();
     for (const zone of this.rules.objectiveZones ?? []) {
@@ -711,6 +722,7 @@ export class Simulation {
       const body = this.musician.collisionBody();
       obstacles.push({ id: body.id, position: { ...body.position }, radius: body.radius });
     }
+    if (this.gallery) for (const body of this.gallery.collisionBodies()) obstacles.push({ id: body.id, position: { ...body.position }, radius: body.radius });
     return obstacles;
   }
 
@@ -766,6 +778,7 @@ export class Simulation {
     if (this.cafe) bodies.push(...this.cafe.collisionBodies(resolve));
     if (this.town) bodies.push(...this.town.collisionBodies(resolve));
     if (this.musician) bodies.push(this.musician.collisionBody(resolve));
+    if (this.gallery) bodies.push(...this.gallery.collisionBodies(resolve));
 
     resolveCharacterCollisions(bodies);
 
@@ -864,6 +877,9 @@ export class Simulation {
       const target = this.entitiesById.get(controller.targetId); if (!target || target.active === undefined) return;
       if (controller.momentary && target.active) return;
       target.active = !target.active;
+      if (candidate.definition.tags?.includes("piano") || target.definition.tags?.includes("piano")) {
+        this.durableFacts.add(PIANO_PLAYED_FACT_ID);
+      }
       events.push({ type: "device-state-changed", actorId: playerId, controllerId: candidate.definition.id, targetId: target.definition.id, active: target.active });
       return;
     }
@@ -874,7 +890,10 @@ export class Simulation {
     candidate.containedBy = undefined;
     this.acquireEntity(candidate, playerId);
     if (previousHolder === this.janitor?.definition.id) this.onJanitorToolStolen(candidate);
-    else if (previousHolder) this.cafe?.onItemTaken(candidate.definition.id, previousHolder);
+    else if (previousHolder) {
+      this.cafe?.onItemTaken(candidate.definition.id, previousHolder);
+      this.gallery?.onItemTaken(candidate.definition.id, previousHolder);
+    }
     events.push({ type: "entity-grabbed", actorId: playerId, entityId: candidate.definition.id });
   }
   private findInteractionCandidate(actorPosition: Readonly<Position>, playerId: PlayerId): MutableEntity | undefined {
@@ -958,6 +977,8 @@ export class Simulation {
         entity.heading = janitor.heading;
       } else if (entity.holderId && this.cafe?.holdsFor(entity.holderId, entity.position)) {
         entity.heading = this.cafe.headingOf(entity.holderId) ?? entity.heading;
+      } else if (entity.holderId && this.gallery?.holdsFor(entity.holderId, entity.position)) {
+        entity.heading = this.gallery.headingOf(entity.holderId) ?? entity.heading;
       } else if (entity.containedBy) {
         const container = this.entitiesById.get(entity.containedBy);
         if (container) { Object.assign(entity.position, container.position); entity.heading = container.heading; }
@@ -1520,6 +1541,43 @@ export class Simulation {
       setCondition: (entityId, condition, orderFor) => {
         const entity = this.entitiesById.get(entityId); if (!entity) return;
         entity.condition = condition; entity.orderFor = orderFor;
+      },
+      setActive: (entityId, active, actorId) => {
+        const entity = this.entitiesById.get(entityId); if (!entity || entity.active === undefined || entity.active === active) return;
+        entity.active = active;
+        events.push({ type: "device-state-changed", actorId, targetId: entityId, active });
+      },
+      pushGoose: (actorId, from, playerId) => this.pushGooseAway(actorId, from, events, playerId ?? "goose"),
+      recordFact: (factId) => { this.durableFacts.add(factId); },
+      emit: (event) => { events.push(event); },
+    };
+  }
+  /** The narrow view of the world gallery people act through; every grab and release uses the goose's rules. */
+  private galleryWorld(events: GameplayEvent[], honked: boolean): GalleryWorld {
+    const view = (entity: MutableEntity) => ({
+      id: entity.definition.id, position: { ...entity.position }, homePosition: { ...entity.definition.position },
+      holderId: entity.holderId, containedBy: entity.containedBy,
+      restingOn: entity.restingOn, restingKind: entity.restingOn ? this.surface(entity.restingOn)?.kind : undefined,
+      tags: entity.definition.tags ?? [], active: entity.active,
+    });
+    const geese = ([this.playerActor("goose"), this.playerActor("goose-2")].filter((player): player is PlayerActorView => Boolean(player)))
+      .map((player) => ({ id: player.id, position: { ...player.position }, heldEntityId: player.heldEntityId,
+        startling: honked || player.wingsSpread || player.threatening }));
+    return {
+      geese,
+      entity: (id) => { const entity = this.entitiesById.get(id); return entity ? view(entity) : undefined; },
+      entities: () => [...this.entitiesById.values()].map(view),
+      acquire: (entityId, actorId) => {
+        const entity = this.entitiesById.get(entityId);
+        if (!entity || !this.acquireEntity(entity, actorId)) return false;
+        events.push({ type: "entity-grabbed", actorId, entityId });
+        return true;
+      },
+      place: (entityId, actorId, at, heading) => {
+        const entity = this.entitiesById.get(entityId); if (!entity || entity.holderId !== actorId) return false;
+        this.releaseEntity(entity, false); this.placeEntity(entity, at, heading, at.y);
+        events.push({ type: "entity-dropped", actorId, entityId, position: { ...entity.position } });
+        return true;
       },
       setActive: (entityId, active, actorId) => {
         const entity = this.entitiesById.get(entityId); if (!entity || entity.active === undefined || entity.active === active) return;
