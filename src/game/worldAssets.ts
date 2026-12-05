@@ -34,6 +34,8 @@ export interface WorldAssetDefinition {
   readonly sightBlockers?: readonly WorldAssetCollider[];
   /** Local visual pivot offset used when an asset's authored transform is not its mesh center. */
   readonly pivotOffset?: Readonly<{ x: number; z: number }>;
+  /** Local doorway trigger point attached directly to a building or storefront (invisible, moves and rotates with it). */
+  readonly doorwayOffset?: Readonly<{ x: number; z: number }>;
   /** Large compositional layers should not create meaningless overlap warnings. */
   readonly warnForOverlap?: boolean;
   /** A walkable surface's top height relative to its instance transform. */
@@ -187,7 +189,7 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
     { shape: "box", x: -3.1, z: 0, halfWidth: 0.4, halfDepth: 0.4 },
     { shape: "box", x: 3.1, z: 0, halfWidth: 0.4, halfDepth: 0.4 },
   ], occludesCamera: true, warnForOverlap: false },
-  { assetId: "oldtown.trimble-artisans-facade", label: "Trimble Court Artisans storefront", category: "architecture", halfWidth: 4.6, halfDepth: 3.2, colliders: [{ shape: "box", x: 0, z: -0.4, halfWidth: 4.5, halfDepth: 2.4 }], occludesCamera: true, blocksSight: true, warnForOverlap: false },
+  { assetId: "oldtown.trimble-artisans-facade", label: "Trimble Court Artisans storefront", category: "architecture", halfWidth: 4.6, halfDepth: 3.2, colliders: [{ shape: "box", x: 0, z: -0.4, halfWidth: 4.5, halfDepth: 2.4 }], doorwayOffset: { x: 0, z: 2.75 }, occludesCamera: true, blocksSight: true, warnForOverlap: false },
   { assetId: "oldtown.trimble-mural-wall", label: "Old Town alley mural wall", category: "landmark", halfWidth: 3.75, halfDepth: 0.28, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 3.7, halfDepth: 0.25 }], occludesCamera: true, blocksSight: true, warnForOverlap: false },
   { assetId: "oldtown.acorn-lamp", label: "Trimble acorn lamp with flower basket", category: "lighting", halfWidth: 0.26, halfDepth: 0.55, colliders: [{ shape: "circle", x: 0, z: 0, radius: 0.22 }], warnForOverlap: false },
   { assetId: "street.sidewalk-tile", label: "Sidewalk tile", category: "ground", halfWidth: 4, halfDepth: 4, colliders: [], surfaceHeight: 0, surfacePriority: 3 },
