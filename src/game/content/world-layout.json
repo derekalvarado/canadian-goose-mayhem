@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 36,
+  "canonicalRevision": 37,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -51,7 +51,7 @@
           "assetId": "plaza.paving-base",
           "label": "Central pedestrian square",
           "transform": {
-            "x": 3,
+            "x": 0.25,
             "y": 0,
             "z": 0,
             "rotationY": 0
@@ -73,9 +73,9 @@
           "assetId": "plaza.paving-patch-large",
           "label": "Entry paving",
           "transform": {
-            "x": -12.75,
+            "x": -11.75,
             "y": 0,
-            "z": 26,
+            "z": 24,
             "rotationY": 0
           }
         },
@@ -84,9 +84,9 @@
           "assetId": "plaza.paving-patch-large",
           "label": "Entry paving",
           "transform": {
-            "x": 3.25,
+            "x": 3,
             "y": 0,
-            "z": 26,
+            "z": 24,
             "rotationY": 0
           }
         },
@@ -95,9 +95,9 @@
           "assetId": "plaza.paving-patch-large",
           "label": "Entry paving",
           "transform": {
-            "x": 19.25,
+            "x": 19,
             "y": 0,
-            "z": 26,
+            "z": 24,
             "rotationY": 0
           }
         },
@@ -172,9 +172,9 @@
           "assetId": "plaza.goose-fountain",
           "label": "Goose fountain",
           "transform": {
-            "x": -22.25,
+            "x": -19,
             "y": 0,
-            "z": -8.5,
+            "z": -6,
             "rotationY": 4.799655442984401
           }
         },
@@ -216,10 +216,10 @@
           "assetId": "plaza.street-janitor",
           "label": "Street janitor",
           "transform": {
-            "x": -11,
+            "x": 18.2,
             "y": 0,
-            "z": -12.45,
-            "rotationY": 0
+            "z": 14.22,
+            "rotationY": 3.141592653589793
           }
         },
         {
@@ -227,10 +227,10 @@
           "assetId": "oldtown.coopersmith-pub",
           "label": "CooperSmith’s Pub & Brewing",
           "transform": {
-            "x": -33,
+            "x": -36.75,
             "y": 0,
-            "z": 20.25,
-            "rotationY": 1.2735261909900777
+            "z": 14.75,
+            "rotationY": 1.5353255787892375
           }
         },
         {
@@ -286,17 +286,6 @@
             "y": 0,
             "z": -20.5,
             "rotationY": 0
-          }
-        },
-        {
-          "id": "oldtown.northeast.miller-block",
-          "assetId": "oldtown.miller-block-row",
-          "label": "Miller Block",
-          "transform": {
-            "x": 4.1,
-            "y": 0,
-            "z": 18,
-            "rotationY": 3.141592653589793
           }
         },
         {
@@ -689,9 +678,9 @@
           "assetId": "street.trash-can",
           "label": "Street bin",
           "transform": {
-            "x": -14,
+            "x": -13.5,
             "y": 0,
-            "z": -8.25,
+            "z": -8.75,
             "rotationY": 0
           }
         },
@@ -832,7 +821,7 @@
           "assetId": "litter.chip-bag",
           "label": "Discarded chip bag",
           "transform": {
-            "x": -17.25,
+            "x": -14.75,
             "y": 0,
             "z": -5.2,
             "rotationY": 0.25
@@ -865,9 +854,9 @@
           "assetId": "oldtown.brewery-tank",
           "label": "Brewery fermentation tank",
           "transform": {
-            "x": -21.75,
+            "x": -18.25,
             "y": 0,
-            "z": 24.25,
+            "z": 27.75,
             "rotationY": 0
           }
         },
@@ -876,7 +865,7 @@
           "assetId": "plaza.paving-base",
           "label": "Plaza paving base",
           "transform": {
-            "x": -41,
+            "x": -42.75,
             "y": 0,
             "z": 0,
             "rotationY": 0
@@ -922,7 +911,7 @@
           "transform": {
             "x": -14.5,
             "y": 0,
-            "z": 17.5,
+            "z": 19.75,
             "rotationY": -1.5707963267948966
           }
         },
@@ -1081,17 +1070,6 @@
           }
         },
         {
-          "id": "street.road-tile-muxf419m",
-          "assetId": "street.road-tile",
-          "label": "Lowered road tile",
-          "transform": {
-            "x": 31.25,
-            "y": 0,
-            "z": 21.75,
-            "rotationY": 0
-          }
-        },
-        {
           "id": "oldtown.trimble.path-0",
           "assetId": "oldtown.trimble-brick-path",
           "label": "Trimble Court brick path north",
@@ -1136,17 +1114,6 @@
           }
         },
         {
-          "id": "oldtown.trimble.archway",
-          "assetId": "oldtown.trimble-archway",
-          "label": "Trimble Court dragonfly archway",
-          "transform": {
-            "x": -19.25,
-            "y": 0,
-            "z": -25.75,
-            "rotationY": 0
-          }
-        },
-        {
           "id": "oldtown.trimble.mural-wall",
           "assetId": "oldtown.trimble-mural-wall",
           "label": "Old Town alley mural wall",
@@ -1154,7 +1121,7 @@
             "x": -10.5,
             "y": 0,
             "z": -23.75,
-            "rotationY": 5.66553889764798e-16
+            "rotationY": -4.440892098500626e-16
           }
         },
         {
@@ -1463,6 +1430,28 @@
             "y": 0,
             "z": 5,
             "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.walnut.48",
+          "assetId": "street.road-tile",
+          "label": "Walnut Street",
+          "transform": {
+            "x": 29,
+            "y": 0,
+            "z": 24,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.miller-block-row-mxappiir",
+          "assetId": "oldtown.miller-block-row",
+          "label": "Miller Block — five-shop row",
+          "transform": {
+            "x": 4,
+            "y": 0,
+            "z": 19.5,
+            "rotationY": 1.2246467991473532e-16
           }
         }
       ],
