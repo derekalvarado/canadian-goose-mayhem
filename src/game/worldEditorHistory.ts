@@ -79,6 +79,23 @@ function encode(snapshot: WorldEditorSnapshot): string {
   });
 }
 
+/**
+ * Extracts the true Y-axis yaw in (-pi, pi] from a unit quaternion.
+ *
+ * Reading `object.rotation.y` directly fails whenever TransformControls rotates
+ * an object past ±90°: Three.js's default XYZ Euler order clamps `rotation.y` to
+ * [-pi/2, pi/2] and moves the 180° flip into `rotation.x = pi, rotation.z = pi`,
+ * causing a 180° rotation to be saved as ~0°.
+ */
+export function extractRotationY(quaternion: Readonly<{ x: number; y: number; z: number; w: number }>): number {
+  const fx = 2 * (quaternion.x * quaternion.z + quaternion.w * quaternion.y);
+  const fz = 1 - 2 * (quaternion.x * quaternion.x + quaternion.y * quaternion.y);
+  const yaw = Math.atan2(fx, fz);
+  if (Math.abs(yaw) < 1e-12) return 0;
+  if (Math.abs(yaw + Math.PI) < 1e-12) return Math.PI;
+  return yaw;
+}
+
 function decode(value: string): WorldEditorSnapshot {
   const parsed = JSON.parse(value) as { layout: unknown; areaId: string; selectedId?: string };
   return {

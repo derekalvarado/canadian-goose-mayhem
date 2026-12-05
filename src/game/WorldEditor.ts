@@ -7,7 +7,7 @@ import { validatePlazaLayout } from "./plazaLayout.ts";
 import { findWorldInstanceOverlaps, findWorldPlacementOverlaps, getWorldGroundHeight } from "./worldLevel.ts";
 import { CatalogDrawer, createDragChip, type AssetCatalog, type PaletteHost } from "./editorCatalog.ts";
 import { WorldView } from "./WorldView.ts";
-import { resolveEditorShortcut, WorldEditorHistory, type WorldEditorSnapshot } from "./worldEditorHistory.ts";
+import { extractRotationY, resolveEditorShortcut, WorldEditorHistory, type WorldEditorSnapshot } from "./worldEditorHistory.ts";
 import { CameraTrackEditor } from "./CameraTrackEditor.ts";
 
 const SNAP = 0.25; const ROTATION_SNAP = THREE.MathUtils.degToRad(5); const PLACING_ROTATION_STEP = THREE.MathUtils.degToRad(15); const CAMERA_ORBIT_STEP = THREE.MathUtils.degToRad(8); const CAMERA_ORBIT_SPEED = THREE.MathUtils.degToRad(110); const CAMERA_ZOOM_FACTOR = 1.18; const CAMERA_ZOOM_SPEED = 1.85; const CAMERA_FLY_SPEED = 18;
@@ -248,12 +248,12 @@ export class WorldEditor {
     const pivot = this.pivotOffset(group);
     item.transform.x = group.position.x - pivot.x;
     item.transform.z = group.position.z - pivot.z;
-    item.transform.rotationY = group.rotation.y;
+    item.transform.rotationY = extractRotationY(group.quaternion);
     clampWorldInstance(item);
     // TransformControls emits during a drag. Keep this wrapper alive instead of
     // rebuilding the area, which would detach the active gizmo and its siblings.
     group.position.set(item.transform.x + pivot.x, item.transform.y, item.transform.z + pivot.z);
-    group.rotation.y = item.transform.rotationY;
+    group.rotation.set(0, item.transform.rotationY, 0);
     this.outline.setFromObject(group);
     this.updateSelectedFields(item);
   };
@@ -268,7 +268,7 @@ export class WorldEditor {
       clampWorldInstance(item);
       const pivot = this.pivotOffset(group);
       group.position.set(item.transform.x + pivot.x, item.transform.y, item.transform.z + pivot.z);
-      group.rotation.y = item.transform.rotationY;
+      group.rotation.set(0, item.transform.rotationY, 0);
       this.selectInstance(item.id);
     });
   };
@@ -296,7 +296,7 @@ export class WorldEditor {
     if (!item || !group) return;
     this.mutate("Asset rotated.", () => {
       item.transform.rotationY = THREE.MathUtils.euclideanModulo(item.transform.rotationY + direction * ROTATION_SNAP, Math.PI * 2);
-      group.rotation.y = item.transform.rotationY;
+      group.rotation.set(0, item.transform.rotationY, 0);
       this.outline.setFromObject(group);
       this.updateSelectedFields(item);
     });

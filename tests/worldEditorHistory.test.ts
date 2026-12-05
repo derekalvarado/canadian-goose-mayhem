@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as THREE from "three";
 import { CANONICAL_WORLD_LAYOUT, CENTRAL_PLAZA_AREA_ID, cloneWorldLayout } from "../src/game/worldLayout.ts";
-import { resolveEditorShortcut, WorldEditorHistory, type WorldEditorSnapshot } from "../src/game/worldEditorHistory.ts";
+import { extractRotationY, resolveEditorShortcut, WorldEditorHistory, type WorldEditorSnapshot } from "../src/game/worldEditorHistory.ts";
 
 function snapshot(x: number, selectedId = "plaza.goose-fountain"): WorldEditorSnapshot {
   const layout = cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
@@ -60,4 +61,15 @@ test("editor history coalesces a transform and clears redo after a new edit", ()
   assert.equal(history.commit(movedAgain), true);
   assert.equal(history.canRedo, false);
   assert.deepEqual(history.undo(movedAgain)?.layout.areas[0].instances[0].transform.x, 0.25);
+});
+
+test("extractRotationY preserves full-circle yaw past 90 and 180 degrees from TransformControls quaternions", () => {
+  const up = new THREE.Vector3(0, 1, 0);
+  const obj = new THREE.Object3D();
+  for (const deg of [0, 45, 90, 135, 180, -135, -90, -45]) {
+    const rad = THREE.MathUtils.degToRad(deg);
+    obj.quaternion.setFromAxisAngle(up, rad);
+    const extracted = extractRotationY(obj.quaternion);
+    assert.ok(Math.abs(extracted - rad) < 1e-9, `expected ${deg}° (${rad}), got ${THREE.MathUtils.radToDeg(extracted)}°`);
+  }
 });
