@@ -13,6 +13,8 @@ The owner is not a programmer and cannot debug or fix the code on their own.
   or export pipelines, test mechanics) unless they ask.
 - If something is broken or risky, say so plainly and propose the fix, rather
   than explaining the mechanism and leaving them to act on it.
+- Do not push changes to GitHub automatically; always ask the owner for
+  confirmation before running `git push`.
 
 ## Commands
 
