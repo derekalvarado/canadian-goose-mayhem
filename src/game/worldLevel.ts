@@ -103,10 +103,14 @@ function createAreaTransitions(area: WorldArea, transitions: readonly WorldAreaT
   return transitions.filter((transition) => transition.fromAreaId === area.id).map((transition) => {
     const source = area.instances.find((instance) => instance.id === transition.fromInstanceId);
     if (!source) throw new Error(`Transition ${transition.id} has no source instance in ${area.id}`);
+    const doorwayOffset = getWorldAsset(source.assetId)?.doorwayOffset;
+    const triggerPosition = doorwayOffset
+      ? worldPoint(source, doorwayOffset.x, doorwayOffset.z)
+      : { x: source.transform.x, y: source.transform.y, z: source.transform.z };
     return {
       id: transition.id,
       toAreaId: transition.toAreaId,
-      triggerPosition: { x: source.transform.x, y: source.transform.y, z: source.transform.z },
+      triggerPosition,
       triggerRadius: transition.triggerRadius,
       targetPosition: transition.targetPosition,
       targetHeading: transition.targetHeading,

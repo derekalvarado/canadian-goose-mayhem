@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 33,
+  "canonicalRevision": 34,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -765,17 +765,6 @@
             "y": 0,
             "z": 14.22,
             "rotationY": 3.141592653589793
-          }
-        },
-        {
-          "id": "plaza.gallery-entrance",
-          "assetId": "gameplay.shop-entrance",
-          "label": "Trimble Court Artisans entrance",
-          "transform": {
-            "x": -15.2,
-            "y": 0,
-            "z": -35.75,
-            "rotationY": -1.5707963267948966
           }
         },
         {
@@ -2580,10 +2569,10 @@
     {
       "id": "transition.trimble-gallery.enter",
       "fromAreaId": "old-town-square.central-plaza",
-      "fromInstanceId": "plaza.gallery-entrance",
+      "fromInstanceId": "oldtown.trimble.artisans-facade",
       "toAreaId": "old-town-square.trimble-gallery",
       "toInstanceId": "gallery.front-door",
-      "triggerRadius": 0.72,
+      "triggerRadius": 0.9,
       "targetPosition": {
         "x": 0,
         "y": 0,
@@ -2596,7 +2585,7 @@
       "fromAreaId": "old-town-square.trimble-gallery",
       "fromInstanceId": "gallery.front-door",
       "toAreaId": "old-town-square.central-plaza",
-      "toInstanceId": "plaza.gallery-entrance",
+      "toInstanceId": "oldtown.trimble.artisans-facade",
       "triggerRadius": 0.72,
       "targetPosition": {
         "x": -16.4,
