@@ -198,6 +198,13 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
     { shape: "box", x: 3.1, z: 0, halfWidth: 0.4, halfDepth: 0.4 },
   ], occludesCamera: true, warnForOverlap: false },
   { assetId: "oldtown.trimble-artisans-facade", label: "Trimble Court Artisans storefront", category: "architecture", halfWidth: 4.6, halfDepth: 3.2, colliders: [{ shape: "box", x: 0, z: -0.4, halfWidth: 4.5, halfDepth: 2.4 }], doorwayOffset: { x: 0, z: 2.75 }, occludesCamera: true, blocksSight: true, warnForOverlap: false },
+  { assetId: "oldtown.clothing-store", label: "Old Town Threads — clothing boutique", category: "architecture", halfWidth: 4.15, halfDepth: 3.05, colliders: [
+    { shape: "box", x: 0, z: -0.4, halfWidth: 4.0, halfDepth: 2.3 },
+    { shape: "box", x: -2.4, z: 2.68, halfWidth: 0.95, halfDepth: 0.3 },
+    { shape: "box", x: 2.55, z: 2.66, halfWidth: 0.34, halfDepth: 0.25 },
+    { shape: "circle", x: -1.18, z: 2.32, radius: 0.28 },
+    { shape: "circle", x: 1.18, z: 2.32, radius: 0.28 },
+  ], sightBlockers: [{ shape: "box", x: 0, z: -0.4, halfWidth: 4.0, halfDepth: 2.3 }], occludesCamera: true, blocksSight: true },
   { assetId: "oldtown.trimble-mural-wall", label: "Old Town alley mural wall", category: "landmark", halfWidth: 3.75, halfDepth: 0.28, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 3.7, halfDepth: 0.25 }], occludesCamera: true, blocksSight: true, warnForOverlap: false },
   { assetId: "oldtown.acorn-lamp", label: "Trimble acorn lamp with flower basket", category: "lighting", halfWidth: 0.26, halfDepth: 0.55, colliders: [{ shape: "circle", x: 0, z: 0, radius: 0.22 }], warnForOverlap: false },
   { assetId: "street.sidewalk-tile", label: "Sidewalk tile", category: "ground", halfWidth: 4, halfDepth: 4, colliders: [], surfaceHeight: 0, surfacePriority: 3 },
