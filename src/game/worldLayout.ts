@@ -45,6 +45,7 @@ const WEST_PLAZA_EXPANSION_REVISION = 35;
 const SOUTH_ROAD_ALIGN_REVISION = 36;
 const NORTH_PLAZA_REALIGN_REVISION = 37;
 const ROTATION_EXPORT_FIX_REVISION = 38;
+const FOUNTAIN_PIANO_ALIGN_REVISION = 39;
 export const PRE_REBUILD_LAYOUT_STORAGE_KEY = "goose-game-2.world-layout.before-old-town.v4";
 
 export interface WorldTransform { x: number; y: number; z: number; rotationY: number }
@@ -1090,6 +1091,38 @@ function applyRotationExportFix(layout: WorldLayout, store?: WorldLayoutStorage)
   return validated;
 }
 
+const FOUNTAIN_PIANO_MOVED_DEFAULTS: Readonly<Record<string, Readonly<{ x: number; z: number }>>> = {
+  "plaza.goose-fountain": { x: -19, z: -6 },
+  "plaza.litter-chip-bag": { x: -14.75, z: -5.2 },
+  "oldtown.gas-meter-bank-muegqelt": { x: -4, z: -24.25 },
+  "oldtown.trimble.piano": { x: -18, z: -8.25 },
+  "oldtown.trimble.piano-bench": { x: -17.5, z: -8.25 },
+};
+
+/** Applies the Goose fountain, piano/bench, chip bag, and south gas meter alignment once to older drafts. */
+function applyFountainPianoAlign(layout: WorldLayout, store?: WorldLayoutStorage): WorldLayout {
+  if (layout.canonicalRevision >= FOUNTAIN_PIANO_ALIGN_REVISION) return layout;
+  const updated = cloneWorldLayout(layout);
+  const plaza = updated.areas.find((area) => area.id === CENTRAL_PLAZA_AREA_ID);
+  const canonicalPlaza = getWorldArea(CANONICAL_WORLD_LAYOUT);
+  if (plaza) {
+    for (const item of plaza.instances) {
+      const was = FOUNTAIN_PIANO_MOVED_DEFAULTS[item.id];
+      const next = canonicalPlaza.instances.find((candidate) => candidate.id === item.id);
+      if (was && next && item.transform.x === was.x && item.transform.z === was.z) {
+        item.transform = { ...next.transform };
+      }
+    }
+  }
+  updated.canonicalRevision = FOUNTAIN_PIANO_ALIGN_REVISION;
+  const validated = validateWorldLayout(updated);
+  if (store) {
+    try { store.setItem(WORLD_LAYOUT_STORAGE_KEY, serializeWorldLayout(validated)); }
+    catch (error) { console.warn("Keeping the previous world because the fountain/piano alignment could not be saved", error); return layout; }
+  }
+  return validated;
+}
+
 export function loadPreviousWorldLayout(store = storage()): WorldLayout | undefined {
   try {
     const raw = store?.getItem(PRE_REBUILD_LAYOUT_STORAGE_KEY);
@@ -1103,9 +1136,9 @@ export function loadPreviousWorldLayout(store = storage()): WorldLayout | undefi
 export function loadWorldLayout(store = storage()): WorldLayout {
   try {
     const saved = store?.getItem(WORLD_LAYOUT_STORAGE_KEY);
-    if (saved) return applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migrateStreetJanitor(validateWorldLayout(JSON.parse(saved))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store);
+    if (saved) return applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migrateStreetJanitor(validateWorldLayout(JSON.parse(saved))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store);
     const legacy = store?.getItem(PLAZA_LAYOUT_STORAGE_KEY);
-    return legacy ? applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migratePlazaLayout(validatePlazaLayout(JSON.parse(legacy))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store) : cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
+    return legacy ? applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migratePlazaLayout(validatePlazaLayout(JSON.parse(legacy))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store) : cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
   } catch (error) {
     console.warn("Ignoring invalid saved world layout", error);
     return cloneWorldLayout(CANONICAL_WORLD_LAYOUT);

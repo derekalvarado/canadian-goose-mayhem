@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 38,
+  "canonicalRevision": 39,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -172,10 +172,10 @@
           "assetId": "plaza.goose-fountain",
           "label": "Goose fountain",
           "transform": {
-            "x": -19,
+            "x": -20,
             "y": 0,
-            "z": -6,
-            "rotationY": 4.799655442984401
+            "z": -5.25,
+            "rotationY": -1.483529864195186
           }
         },
         {
@@ -821,9 +821,9 @@
           "assetId": "litter.chip-bag",
           "label": "Discarded chip bag",
           "transform": {
-            "x": -14.75,
+            "x": -15.25,
             "y": 0,
-            "z": -5.2,
+            "z": -2.5,
             "rotationY": 0.25
           }
         },
@@ -923,7 +923,7 @@
             "x": -4,
             "y": 0,
             "z": -24.25,
-            "rotationY": 3.0543261909900763
+            "rotationY": 3.141592653589793
           }
         },
         {
@@ -1129,10 +1129,10 @@
           "assetId": "oldtown.street-piano",
           "label": "Pianos About Town painted piano",
           "transform": {
-            "x": -18,
+            "x": -16,
             "y": 0,
-            "z": -8.25,
-            "rotationY": 1.5707963267948966
+            "z": -5.5,
+            "rotationY": 1.5707963267948972
           }
         },
         {
@@ -1140,10 +1140,10 @@
           "assetId": "oldtown.piano-bench",
           "label": "Painted piano bench",
           "transform": {
-            "x": -17.5,
+            "x": -15.25,
             "y": 0,
-            "z": -8.25,
-            "rotationY": -1.5707963267948966
+            "z": -5.5,
+            "rotationY": -1.5707963267948963
           }
         },
         {
