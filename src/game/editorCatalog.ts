@@ -44,7 +44,7 @@ function categoryIcon(key: keyof typeof ICON_PATHS): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON_PATHS[key]}"/></svg>`;
 }
 
-function assetsIn(category: WorldAssetCategory): WorldAssetDefinition[] { return WORLD_ASSETS.filter((asset) => asset.category === category); }
+function assetsIn(category: WorldAssetCategory): WorldAssetDefinition[] { return WORLD_ASSETS.filter((asset) => !asset.retired && asset.category === category); }
 function matches(asset: WorldAssetDefinition, query: string): boolean {
   const needle = query.trim().toLowerCase();
   return !needle || asset.label.toLowerCase().includes(needle) || asset.assetId.includes(needle) || CATEGORY_LABELS[asset.category].toLowerCase().includes(needle);
@@ -61,7 +61,7 @@ function readList(key: string): string[] {
 }
 function writeList(key: string, list: readonly (string | null)[]): void { try { window.localStorage.setItem(key, JSON.stringify(list)); } catch { /* storage is a convenience */ } }
 const RECENT_KEY = "goose-editor-recent-assets";
-function recentAssets(): WorldAssetDefinition[] { return readList(RECENT_KEY).map((id) => getWorldAsset(id)).filter((asset): asset is WorldAssetDefinition => Boolean(asset)); }
+function recentAssets(): WorldAssetDefinition[] { return readList(RECENT_KEY).map((id) => getWorldAsset(id)).filter((asset): asset is WorldAssetDefinition => Boolean(asset && !asset.retired)); }
 function rememberRecent(assetId: string): void { writeList(RECENT_KEY, [assetId, ...readList(RECENT_KEY).filter((id) => id !== assetId)].slice(0, 10)); }
 
 // ---------------------------------------------------------------- thumbnails

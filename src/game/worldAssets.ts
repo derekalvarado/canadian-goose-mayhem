@@ -38,6 +38,8 @@ export interface WorldAssetDefinition {
   readonly doorwayOffset?: Readonly<{ x: number; z: number }>;
   /** Large compositional layers should not create meaningless overlap warnings. */
   readonly warnForOverlap?: boolean;
+  /** Hidden from the editor catalog; kept so older saved drafts still load safely. */
+  readonly retired?: boolean;
   /** A walkable surface's top height relative to its instance transform. */
   readonly surfaceHeight?: number;
   /** Higher surfaces win when authored tiles overlap. */
@@ -185,7 +187,7 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
     { shape: "box", x: -3.7, z: 0, halfWidth: 1.1, halfDepth: 1.2 },
     { shape: "box", x: 3.7, z: 0, halfWidth: 1.1, halfDepth: 1.2 },
   ], occludesCamera: true, blocksSight: true, warnForOverlap: false },
-  { assetId: "oldtown.trimble-archway", label: "Trimble Court dragonfly archway", category: "landmark", halfWidth: 3.55, halfDepth: 0.45, colliders: [
+  { assetId: "oldtown.trimble-archway", label: "Trimble Court dragonfly archway", category: "landmark", halfWidth: 3.55, halfDepth: 0.45, retired: true, colliders: [
     { shape: "box", x: -3.1, z: 0, halfWidth: 0.4, halfDepth: 0.4 },
     { shape: "box", x: 3.1, z: 0, halfWidth: 0.4, halfDepth: 0.4 },
   ], occludesCamera: true, warnForOverlap: false },
@@ -306,7 +308,7 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
   { assetId: "litter.crumpled-paper", label: "Crumpled paper", category: "prop", halfWidth: 0.12, halfDepth: 0.12, colliders: [], warnForOverlap: false, cleanupRole: "litter", cleanupRange: 0.72, carryable: { interactionRange: 0.9, carryHeight: 0.7, carryDistance: 0.5 } },
   { assetId: "litter.food-tray", label: "Paper food tray", category: "prop", halfWidth: 0.22, halfDepth: 0.16, colliders: [], warnForOverlap: false, cleanupRole: "litter", cleanupRange: 0.72, carryable: { interactionRange: 0.9, carryHeight: 0.68, carryDistance: 0.5 } },
   { assetId: "gameplay.shop-entrance", label: "Shop entrance", category: "gameplay", halfWidth: 0.72, halfDepth: 0.42, colliders: [], warnForOverlap: false, gameplayRole: "shop-entrance" },
-  { assetId: "plaza.planter-cluster", label: "Planter cluster", category: "planting", halfWidth: 22, halfDepth: 18, colliders: [
+  { assetId: "plaza.planter-cluster", label: "Planter cluster", category: "planting", halfWidth: 22, halfDepth: 18, retired: true, colliders: [
     { shape: "box", x: 19.35, z: -7.2, halfWidth: 1.45, halfDepth: 3.3 },
     { shape: "box", x: 19.35, z: 6.2, halfWidth: 1.45, halfDepth: 3.1 },
     { shape: "box", x: 7.8, z: 16.7, halfWidth: 3.5, halfDepth: 1.3 },
@@ -315,7 +317,7 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
   { assetId: "plaza.planter-east-south", label: "East south planter", category: "planting", halfWidth: 1.45, halfDepth: 3.1, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 1.45, halfDepth: 3.1 }], warnForOverlap: false },
   { assetId: "plaza.planter-south", label: "South planter", category: "planting", halfWidth: 3.5, halfDepth: 1.3, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 3.5, halfDepth: 1.3 }], warnForOverlap: false },
   { assetId: "nature.deciduous-tree", label: "Deciduous tree", category: "planting", halfWidth: 5, halfDepth: 3.8, colliders: [{ shape: "circle", x: 0, z: 0, radius: 0.67 }], occludesCamera: true },
-  { assetId: "plaza.tree-cluster", label: "Tree cluster", category: "planting", halfWidth: 22, halfDepth: 18, colliders: [] , occludesCamera: true, warnForOverlap: false },
+  { assetId: "plaza.tree-cluster", label: "Tree cluster", category: "planting", halfWidth: 22, halfDepth: 18, retired: true, colliders: [] , occludesCamera: true, warnForOverlap: false },
   { assetId: "plaza.string-lights", label: "String-light span", category: "lighting", halfWidth: 19, halfDepth: 11, colliders: [], warnForOverlap: false },
 ] as const;
 
