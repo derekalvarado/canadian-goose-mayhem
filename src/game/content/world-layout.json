@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 35,
+  "canonicalRevision": 36,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -106,9 +106,9 @@
           "assetId": "street.road-tile",
           "label": "Walnut Street",
           "transform": {
-            "x": -3.5,
+            "x": -3.75,
             "y": 0,
-            "z": -27.5,
+            "z": -27.25,
             "rotationY": 0
           }
         },
@@ -249,7 +249,7 @@
           "assetId": "street.building3",
           "label": "Southwest storefront 2",
           "transform": {
-            "x": -4.1,
+            "x": -4.25,
             "y": 0,
             "z": -20.5,
             "rotationY": 0
@@ -931,10 +931,10 @@
           "assetId": "oldtown.gas-meter-bank",
           "label": "Wall-mounted gas meter bank",
           "transform": {
-            "x": -14.25,
+            "x": -4,
             "y": 0,
-            "z": -13.25,
-            "rotationY": -1.5707963267948966
+            "z": -24.25,
+            "rotationY": -4.440892098500626e-16
           }
         },
         {
@@ -1151,10 +1151,10 @@
           "assetId": "oldtown.trimble-mural-wall",
           "label": "Old Town alley mural wall",
           "transform": {
-            "x": -10.25,
+            "x": -10.5,
             "y": 0,
             "z": -23.75,
-            "rotationY": -4.440892098500626e-16
+            "rotationY": 5.66553889764798e-16
           }
         },
         {
@@ -1239,9 +1239,9 @@
           "assetId": "street.road-tile",
           "label": "Lowered road tile",
           "transform": {
-            "x": 4.5,
+            "x": 4.25,
             "y": 0,
-            "z": -26.25,
+            "z": -27.25,
             "rotationY": 0
           }
         },
@@ -1252,7 +1252,7 @@
           "transform": {
             "x": 12.25,
             "y": 0,
-            "z": -27.5,
+            "z": -27.25,
             "rotationY": 0
           }
         },
@@ -1261,9 +1261,9 @@
           "assetId": "street.road-tile",
           "label": "Lowered road tile",
           "transform": {
-            "x": -11.5,
+            "x": -11.75,
             "y": 0,
-            "z": -27.5,
+            "z": -27.25,
             "rotationY": 0
           }
         },
