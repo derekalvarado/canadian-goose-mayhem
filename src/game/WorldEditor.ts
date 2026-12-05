@@ -37,6 +37,8 @@ export class WorldEditor {
   // Placement ghost for assets dragged or picked up from the catalog.
   private placingAssetId?: string; private placingRotation = 0; private lastPointer = { x: 0, y: 0 };
   private readonly footprint = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0x8fdc97, transparent: true, opacity: 0.38, depthWrite: false }));
+  private moveModeButton?: HTMLButtonElement;
+  private rotateModeButton?: HTMLButtonElement;
   private drag?: { assetId: string; startX: number; startY: number; moved: boolean; chip: HTMLElement };
   private readonly catalog: AssetCatalog;
   private readonly foldable = new Map<HTMLElement, HTMLButtonElement>();
@@ -66,7 +68,7 @@ export class WorldEditor {
     const placement = document.createElement("div"); placement.className = "plaza-editor__actions"; placement.append(this.button("Stop placing", () => this.stopPlacing()), this.button("Toggle playable chunk", () => this.togglePlayableChunk()), this.button("Duplicate selected", () => this.duplicate()), this.button("Delete selected", () => this.removeSelected()));
     const instanceLabel = this.label("Selected instance", this.instanceSelect); this.instanceSelect.addEventListener("change", () => this.selectInstance(this.instanceSelect.value));
     this.controlTargetLabel.textContent = "Controls target"; this.controlTargetLabel.append(this.controlTargetSelect); this.controlTargetLabel.hidden = true; this.controlTargetSelect.addEventListener("change", this.commitControlTarget);
-    const modes = document.createElement("div"); modes.className = "plaza-editor__modes"; modes.append(this.button("Move", () => this.setTransformMode("translate")), this.button("Rotate", () => this.setTransformMode("rotate")));
+    const modes = document.createElement("div"); modes.className = "plaza-editor__modes"; this.moveModeButton = this.button("Move (M)", () => this.setTransformMode("translate")); this.rotateModeButton = this.button("Rotate (R)", () => this.setTransformMode("rotate")); modes.append(this.moveModeButton, this.rotateModeButton); this.moveModeButton.classList.add("is-active");
     const fields = document.createElement("div"); fields.className = "plaza-editor__fields"; fields.append(this.number("X", this.xInput, SNAP), this.number("Z", this.zInput, SNAP), this.number("Rotation", this.rotationInput, 5, "°")); [this.xInput, this.zInput, this.rotationInput].forEach((input) => input.addEventListener("change", this.commitFields));
     const io = document.createElement("div"); io.className = "plaza-editor__actions"; const importInput = document.createElement("input"); importInput.type = "file"; importInput.accept = ".json,application/json"; importInput.hidden = true; importInput.addEventListener("change", () => this.importFile(importInput)); io.append(this.button("Export world", () => download(serializeWorldLayout(this.world))), this.button("Import world", () => importInput.click()), importInput, this.button("Reset defaults", () => this.resetDefaults()), this.button("Reset view", () => this.orbit.reset()));
     if (loadPreviousWorldLayout()) io.append(this.button("Restore previous square", () => {
@@ -87,7 +89,7 @@ export class WorldEditor {
     this.shortcutDrawer.className = "editor-shortcuts";
     this.shortcutDrawer.hidden = true;
     this.shortcutDrawer.setAttribute("aria-label", "World editor keyboard shortcuts");
-    this.shortcutDrawer.innerHTML = `<div class="editor-shortcuts__header"><div><p class="editor-shortcuts__eyebrow">Editor help</p><h2>Keyboard shortcuts</h2></div></div><div class="editor-shortcuts__columns"><section><h3>Camera</h3><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hold to fly</p><p><kbd>Space</kbd> / <kbd>Shift</kbd> up / down</p><p><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> hold to orbit</p><p><kbd>O</kbd><kbd>U</kbd> hold to zoom out / in</p><p><kbd>H</kbd> focus · <kbd>Home</kbd> reset</p><p><kbd>\\</kbd> hide / show panels</p></section><section><h3>Object</h3><p><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> move selected</p><p><kbd>Shift</kbd> + arrows move farther</p><p><kbd>Q</kbd><kbd>E</kbd> rotate selected</p><p><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> next / previous</p></section><section><h3>Placement & editing</h3><p><kbd>Enter</kbd> place at camera focus</p><p><kbd>Shift</kbd> + <kbd>Enter</kbd> keep placing</p><p><kbd>R</kbd> rotate preview · <kbd>Esc</kbd> cancel</p><p><kbd>Delete</kbd> remove · <kbd>⌘/Ctrl</kbd> + <kbd>Z</kbd> undo</p></section></div>`;
+    this.shortcutDrawer.innerHTML = `<div class="editor-shortcuts__header"><div><p class="editor-shortcuts__eyebrow">Editor help</p><h2>Keyboard shortcuts</h2></div></div><div class="editor-shortcuts__columns"><section><h3>Camera</h3><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hold to fly</p><p><kbd>Space</kbd> / <kbd>Shift</kbd> up / down</p><p><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> hold to orbit</p><p><kbd>O</kbd><kbd>U</kbd> hold to zoom out / in</p><p><kbd>H</kbd> focus · <kbd>Home</kbd> reset</p><p><kbd>\\</kbd> hide / show panels</p></section><section><h3>Object</h3><p><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> move selected</p><p><kbd>Shift</kbd> + arrows move farther</p><p><kbd>Q</kbd><kbd>E</kbd> rotate selected</p><p><kbd>M</kbd> move mode · <kbd>R</kbd> rotate mode</p><p><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> next / previous</p></section><section><h3>Placement & editing</h3><p><kbd>Enter</kbd> place at camera focus</p><p><kbd>Shift</kbd> + <kbd>Enter</kbd> keep placing</p><p><kbd>R</kbd> rotate preview · <kbd>Esc</kbd> cancel</p><p><kbd>Delete</kbd> remove · <kbd>⌘/Ctrl</kbd> + <kbd>Z</kbd> undo</p></section></div>`;
     const close = this.button("Close", () => this.toggleShortcuts(false)); close.className = "editor-shortcuts__close"; close.setAttribute("aria-label", "Close keyboard shortcuts"); this.shortcutDrawer.querySelector(".editor-shortcuts__header")?.append(close);
   }
   private addFoldButton(panel: HTMLElement, name: string, side: "left" | "right"): void {
@@ -136,6 +138,8 @@ export class WorldEditor {
     this.transform.showX = !rotate;
     this.transform.showY = rotate;
     this.transform.showZ = !rotate;
+    this.moveModeButton?.classList.toggle("is-active", !rotate);
+    this.rotateModeButton?.classList.toggle("is-active", rotate);
   }
   private setTrackMode(active: boolean): void {
     if (active && this.placing) this.stopPlacing();
@@ -395,6 +399,7 @@ export class WorldEditor {
     else if (action.type === "delete-selected") this.removeSelected();
     else if (action.type === "move-selected") this.moveSelectedByStep(action.dx, action.dz, action.step);
     else if (action.type === "rotate-selected") this.rotateSelected(action.direction);
+    else if (action.type === "set-transform-mode") this.setTransformMode(action.mode);
     else if (action.type === "select-next") this.cycleSelection(action.direction);
     else if (action.type === "orbit-camera") this.orbitCamera(action.horizontal, action.vertical);
     else if (action.type === "zoom-camera") this.zoomCamera(action.direction);

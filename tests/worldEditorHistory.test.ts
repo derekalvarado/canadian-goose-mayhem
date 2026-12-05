@@ -26,6 +26,10 @@ test("editor shortcuts map undo, redo, and logical arrow movement", () => {
   assert.deepEqual(key("ArrowUp"), { type: "move-selected", dx: 0, dz: -1 });
   assert.deepEqual(key("ArrowRight", { shiftKey: true }), { type: "move-selected", dx: 1, dz: 0, step: 4 });
   assert.deepEqual(key("KeyQ"), { type: "rotate-selected", direction: -1 });
+  assert.deepEqual(key("KeyR"), { type: "set-transform-mode", mode: "rotate" });
+  assert.deepEqual(key("KeyM"), { type: "set-transform-mode", mode: "translate" });
+  assert.equal(resolveEditorShortcut({ code: "KeyR", key: "r", metaKey: false, ctrlKey: false, shiftKey: false, targetIsTextEntry: false }, false, false), undefined, "mode keys need a selected object");
+  assert.equal(key("KeyR", { metaKey: true }), undefined, "Cmd+R still reloads the page");
   assert.deepEqual(key("KeyL"), { type: "orbit-camera", horizontal: -1, vertical: 0 });
   assert.deepEqual(key("KeyO"), { type: "zoom-camera", direction: -1 });
   assert.deepEqual(key("Tab"), { type: "select-next", direction: 1 });

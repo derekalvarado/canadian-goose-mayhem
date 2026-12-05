@@ -22,6 +22,7 @@ export type EditorShortcutAction =
   | { type: "delete-selected" }
   | { type: "move-selected"; dx: number; dz: number; step?: number }
   | { type: "rotate-selected"; direction: number }
+  | { type: "set-transform-mode"; mode: "translate" | "rotate" }
   | { type: "select-next"; direction: number }
   | { type: "orbit-camera"; horizontal: number; vertical: number }
   | { type: "zoom-camera"; direction: number }
@@ -56,6 +57,8 @@ export function resolveEditorShortcut(input: EditorKeyInput, placing: boolean, h
     if (input.code === "Tab") return { type: "select-next", direction: input.shiftKey ? -1 : 1 };
     if (input.code === "KeyQ") return hasSelection ? { type: "rotate-selected", direction: -1 } : undefined;
     if (input.code === "KeyE") return hasSelection ? { type: "rotate-selected", direction: 1 } : undefined;
+    if (input.code === "KeyR" && !modifier) return hasSelection ? { type: "set-transform-mode", mode: "rotate" } : undefined;
+    if (input.code === "KeyM" && !modifier) return hasSelection ? { type: "set-transform-mode", mode: "translate" } : undefined;
     if (isDelete) return hasSelection ? { type: "delete-selected" } : undefined;
     if (input.code === "ArrowLeft") return hasSelection ? { type: "move-selected", dx: -1, dz: 0, ...(input.shiftKey ? { step: 4 } : {}) } : undefined;
     if (input.code === "ArrowRight") return hasSelection ? { type: "move-selected", dx: 1, dz: 0, ...(input.shiftKey ? { step: 4 } : {}) } : undefined;
