@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 31,
+  "canonicalRevision": 32,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -101,9 +101,9 @@
           "assetId": "street.road-tile",
           "label": "Walnut Street",
           "transform": {
-            "x": 29,
+            "x": -3.5,
             "y": 0,
-            "z": -24,
+            "z": -27.5,
             "rotationY": 0
           }
         },
@@ -167,9 +167,9 @@
           "assetId": "plaza.goose-fountain",
           "label": "Goose fountain",
           "transform": {
-            "x": -16,
+            "x": -22.25,
             "y": 0,
-            "z": -1,
+            "z": -8.5,
             "rotationY": 4.799655442984401
           }
         },
@@ -277,7 +277,7 @@
           "assetId": "street.building5",
           "label": "Southwest storefront 5",
           "transform": {
-            "x": 17,
+            "x": 16.5,
             "y": 0,
             "z": -20.5,
             "rotationY": 0
@@ -684,9 +684,9 @@
           "assetId": "street.trash-can",
           "label": "Street bin",
           "transform": {
-            "x": -22,
+            "x": -14,
             "y": 0,
-            "z": -6,
+            "z": -8.25,
             "rotationY": 0
           }
         },
@@ -728,10 +728,10 @@
           "assetId": "oldtown.fireplace",
           "label": "Communal fireplace",
           "transform": {
-            "x": 14,
+            "x": 16.25,
             "y": 0,
-            "z": 11,
-            "rotationY": 3.141592653589793
+            "z": 9,
+            "rotationY": 1.5707963267948966
           }
         },
         {
@@ -772,10 +772,10 @@
           "assetId": "gameplay.shop-entrance",
           "label": "Trimble Court Artisans entrance",
           "transform": {
-            "x": -22,
+            "x": -15.2,
             "y": 0,
-            "z": -36.5,
-            "rotationY": 0
+            "z": -35.75,
+            "rotationY": -1.5707963267948966
           }
         },
         {
@@ -827,9 +827,9 @@
           "assetId": "prop.litter-picker",
           "label": "Janitor's litter picker",
           "transform": {
-            "x": -20.5,
+            "x": -16,
             "y": 0,
-            "z": -4.7,
+            "z": -3.5,
             "rotationY": 0
           }
         },
@@ -937,9 +937,9 @@
           "assetId": "oldtown.gas-meter-bank",
           "label": "Wall-mounted gas meter bank",
           "transform": {
-            "x": -15,
+            "x": -14.25,
             "y": 0,
-            "z": -19.5,
+            "z": -13.25,
             "rotationY": -1.5707963267948966
           }
         },
@@ -1101,79 +1101,188 @@
           "id": "oldtown.trimble.path-0",
           "assetId": "oldtown.trimble-brick-path",
           "label": "Trimble Court brick path north",
-          "transform": { "x": -22, "y": 0, "z": -20.5, "rotationY": 0 }
+          "transform": {
+            "x": -18.75,
+            "y": 0,
+            "z": -22,
+            "rotationY": 0
+          }
         },
         {
           "id": "oldtown.trimble.path-1",
           "assetId": "oldtown.trimble-brick-path",
           "label": "Trimble Court brick path mid",
-          "transform": { "x": -22, "y": 0, "z": -28.5, "rotationY": 0 }
+          "transform": {
+            "x": -18.75,
+            "y": 0,
+            "z": -30,
+            "rotationY": 0
+          }
         },
         {
           "id": "oldtown.trimble.path-2",
           "assetId": "oldtown.trimble-brick-path",
           "label": "Trimble Court brick path south",
-          "transform": { "x": -22, "y": 0, "z": -36.5, "rotationY": 0 }
+          "transform": {
+            "x": -18.75,
+            "y": 0,
+            "z": -37.75,
+            "rotationY": 0
+          }
         },
         {
           "id": "oldtown.trimble.skybridge",
           "assetId": "oldtown.trimble-skybridge",
           "label": "Trimble Court glass skybridge",
-          "transform": { "x": -22, "y": 0, "z": -18.5, "rotationY": 0 }
+          "transform": {
+            "x": -19,
+            "y": 0,
+            "z": -19,
+            "rotationY": 0
+          }
         },
         {
           "id": "oldtown.trimble.archway",
           "assetId": "oldtown.trimble-archway",
           "label": "Trimble Court dragonfly archway",
-          "transform": { "x": -22, "y": 0, "z": -25.0, "rotationY": 0 }
+          "transform": {
+            "x": -22,
+            "y": 0,
+            "z": -25,
+            "rotationY": 0
+          }
         },
         {
           "id": "oldtown.trimble.mural-wall",
           "assetId": "oldtown.trimble-mural-wall",
           "label": "Old Town alley mural wall",
-          "transform": { "x": -18.4, "y": 0, "z": -29.8, "rotationY": -1.5707963267948966 }
+          "transform": {
+            "x": -10.25,
+            "y": 0,
+            "z": -23.75,
+            "rotationY": -4.440892098500626e-16
+          }
         },
         {
           "id": "oldtown.trimble.piano",
           "assetId": "oldtown.street-piano",
           "label": "Pianos About Town painted piano",
-          "transform": { "x": -19.35, "y": 0, "z": -29.8, "rotationY": -1.5707963267948966 }
+          "transform": {
+            "x": -26.25,
+            "y": 0,
+            "z": -9.5,
+            "rotationY": -1.5707963267948966
+          }
         },
         {
           "id": "oldtown.trimble.piano-bench",
           "assetId": "oldtown.piano-bench",
           "label": "Painted piano bench",
-          "transform": { "x": -20.2, "y": 0, "z": -29.8, "rotationY": -1.5707963267948966 }
+          "transform": {
+            "x": -27,
+            "y": 0,
+            "z": -9.5,
+            "rotationY": -1.5707963267948966
+          }
         },
         {
           "id": "oldtown.trimble.artisans-facade",
           "assetId": "oldtown.trimble-artisans-facade",
           "label": "Trimble Court Artisans storefront",
-          "transform": { "x": -22, "y": 0, "z": -39.5, "rotationY": 0 }
+          "transform": {
+            "x": -12.5,
+            "y": 0,
+            "z": -35.75,
+            "rotationY": -1.5707963267948966
+          }
         },
         {
           "id": "oldtown.trimble.lamp-0",
           "assetId": "oldtown.acorn-lamp",
           "label": "Trimble acorn lamp NW",
-          "transform": { "x": -24.8, "y": 0, "z": -21.8, "rotationY": 1.5707963267948966 }
+          "transform": {
+            "x": -24.8,
+            "y": 0,
+            "z": -21.8,
+            "rotationY": 1.5707963267948966
+          }
         },
         {
           "id": "oldtown.trimble.lamp-1",
           "assetId": "oldtown.acorn-lamp",
           "label": "Trimble acorn lamp NE",
-          "transform": { "x": -19.2, "y": 0, "z": -21.8, "rotationY": -1.5707963267948966 }
+          "transform": {
+            "x": -19.2,
+            "y": 0,
+            "z": -21.8,
+            "rotationY": -1.5707963267948966
+          }
         },
         {
           "id": "oldtown.trimble.lamp-2",
           "assetId": "oldtown.acorn-lamp",
           "label": "Trimble acorn lamp SW",
-          "transform": { "x": -24.8, "y": 0, "z": -31.8, "rotationY": 1.5707963267948966 }
+          "transform": {
+            "x": -22.25,
+            "y": 0,
+            "z": -31.25,
+            "rotationY": 1.5707963267948966
+          }
         },
         {
           "id": "oldtown.trimble.lamp-3",
           "assetId": "oldtown.acorn-lamp",
           "label": "Trimble acorn lamp SE",
-          "transform": { "x": -19.2, "y": 0, "z": -34.2, "rotationY": -1.5707963267948966 }
+          "transform": {
+            "x": -15.5,
+            "y": 0,
+            "z": -31,
+            "rotationY": -1.5707963267948966
+          }
+        },
+        {
+          "id": "street.road-tile-mxah9kwo",
+          "assetId": "street.road-tile",
+          "label": "Lowered road tile",
+          "transform": {
+            "x": 4.5,
+            "y": 0,
+            "z": -27.5,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "street.road-tile-mxah9l11",
+          "assetId": "street.road-tile",
+          "label": "Lowered road tile",
+          "transform": {
+            "x": 12.25,
+            "y": 0,
+            "z": -27.5,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "street.road-tile-mxah9lhi",
+          "assetId": "street.road-tile",
+          "label": "Lowered road tile",
+          "transform": {
+            "x": -11.5,
+            "y": 0,
+            "z": -27.5,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "paving-patch-mxahbvhg",
+          "assetId": "plaza.paving-patch",
+          "label": "Paving patch",
+          "transform": {
+            "x": -11.75,
+            "y": 0,
+            "z": -19.75,
+            "rotationY": 0
+          }
         }
       ],
       "controlLinks": [
@@ -2027,223 +2136,408 @@
           "id": "gallery.floor",
           "assetId": "gallery.floor",
           "label": "Gallery plank floor",
-          "transform": { "x": 0, "y": 0, "z": 0, "rotationY": 0 }
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "z": 0,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.wall-north",
           "assetId": "gallery.wall-north",
           "label": "Gallery north wall",
-          "transform": { "x": 0, "y": 0, "z": -6, "rotationY": 0 }
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "z": -6,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.wall-west",
           "assetId": "gallery.wall-west",
           "label": "Gallery west wall",
-          "transform": { "x": -8, "y": 0, "z": 0, "rotationY": 0 }
+          "transform": {
+            "x": -8,
+            "y": 0,
+            "z": 0,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.wall-east",
           "assetId": "gallery.wall-east-cutaway",
           "label": "Gallery east cutaway wall",
-          "transform": { "x": 8, "y": 0, "z": 0, "rotationY": 0 }
+          "transform": {
+            "x": 8,
+            "y": 0,
+            "z": 0,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.wall-south-west",
           "assetId": "gallery.wall-south-cutaway",
           "label": "Gallery storefront west",
-          "transform": { "x": -4.7, "y": 0, "z": 6, "rotationY": 0 }
+          "transform": {
+            "x": -4.7,
+            "y": 0,
+            "z": 6,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.wall-south-east",
           "assetId": "gallery.wall-south-cutaway",
           "label": "Gallery storefront east",
-          "transform": { "x": 4.7, "y": 0, "z": 6, "rotationY": 0 }
+          "transform": {
+            "x": 4.7,
+            "y": 0,
+            "z": 6,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.front-door",
           "assetId": "gallery.front-door",
           "label": "Gallery front door",
-          "transform": { "x": 0, "y": 0, "z": 5.82, "rotationY": 0 }
+          "transform": {
+            "x": 0,
+            "y": 0,
+            "z": 5.82,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.taupe-divider",
           "assetId": "gallery.wall-taupe-divider",
           "label": "Taupe bay divider wall",
-          "transform": { "x": -0.8, "y": 0, "z": -4.55, "rotationY": 0 }
+          "transform": {
+            "x": -0.8,
+            "y": 0,
+            "z": -4.55,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.center-column",
           "assetId": "gallery.column",
           "label": "White structural column",
-          "transform": { "x": -0.8, "y": 0, "z": 0.0, "rotationY": 0 }
+          "transform": {
+            "x": -0.8,
+            "y": 0,
+            "z": 0,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.salon-north",
           "assetId": "gallery.salon-wall-cluster",
           "label": "Salon art and ceramic plate wall",
-          "transform": { "x": 2.2, "y": 0, "z": -5.76, "rotationY": 0 }
+          "transform": {
+            "x": 2.2,
+            "y": 0,
+            "z": -5.76,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.painting-nw",
           "assetId": "gallery.wall-painting-landscape",
           "label": "Colorado foothills painting",
-          "transform": { "x": -4.6, "y": 0, "z": -5.76, "rotationY": 0 }
+          "transform": {
+            "x": -4.6,
+            "y": 0,
+            "z": -5.76,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.salon-west",
           "assetId": "gallery.salon-wall-cluster",
           "label": "Slate wall salon art cluster",
-          "transform": { "x": -7.76, "y": 0, "z": -2.2, "rotationY": 1.5707963267948966 }
+          "transform": {
+            "x": -7.76,
+            "y": 0,
+            "z": -2.2,
+            "rotationY": 1.5707963267948966
+          }
         },
         {
           "id": "gallery.quilt-west",
           "assetId": "gallery.hanging-quilt",
           "label": "Woven fiber-art tapestry",
-          "transform": { "x": -7.76, "y": 0, "z": 2.4, "rotationY": 1.5707963267948966 }
+          "transform": {
+            "x": -7.76,
+            "y": 0,
+            "z": 2.4,
+            "rotationY": 1.5707963267948966
+          }
         },
         {
           "id": "gallery.checkout-counter",
           "assetId": "gallery.checkout-counter",
           "label": "Oak co-op checkout counter",
-          "transform": { "x": -4.6, "y": 0, "z": 2.4, "rotationY": 0 }
+          "transform": {
+            "x": -4.6,
+            "y": 0,
+            "z": 2.4,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.desk-bell",
           "assetId": "coffee.service-bell",
           "label": "Gallery counter bell",
-          "transform": { "x": -5.4, "y": 0.96, "z": 2.62, "rotationY": 0 }
+          "transform": {
+            "x": -5.4,
+            "y": 0.96,
+            "z": 2.62,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.do-not-touch-sign",
           "assetId": "gallery.do-not-touch-sign",
           "label": "Do Not Touch sign",
-          "transform": { "x": -4.9, "y": 0.96, "z": 2.65, "rotationY": 0 }
+          "transform": {
+            "x": -4.9,
+            "y": 0.96,
+            "z": 2.65,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.oak-jewelry-case",
           "assetId": "gallery.low-jewelry-case",
           "label": "Inline oak jewelry case",
-          "transform": { "x": -2.35, "y": 0, "z": 2.4, "rotationY": 0 }
+          "transform": {
+            "x": -2.35,
+            "y": 0,
+            "z": 2.4,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.art-shelf-ne",
           "assetId": "gallery.art-shelf",
           "label": "White 9-shelf ceramic mug bookcase",
-          "transform": { "x": 5.6, "y": 0, "z": -5.45, "rotationY": 0 }
+          "transform": {
+            "x": 5.6,
+            "y": 0,
+            "z": -5.45,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.card-bin-nw",
           "assetId": "gallery.card-bin",
           "label": "Greeting card and print bin",
-          "transform": { "x": -4.6, "y": 0, "z": -5.4, "rotationY": 0 }
+          "transform": {
+            "x": -4.6,
+            "y": 0,
+            "z": -5.4,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.black-grid-west",
           "assetId": "gallery.black-grid-shelf",
           "label": "Black metal grid display shelf",
-          "transform": { "x": -7.45, "y": 0, "z": -2.2, "rotationY": 1.5707963267948966 }
+          "transform": {
+            "x": -7.45,
+            "y": 0,
+            "z": -2.2,
+            "rotationY": 1.5707963267948966
+          }
         },
         {
           "id": "gallery.black-grid-east",
           "assetId": "gallery.black-grid-shelf",
           "label": "East black metal grid shelf",
-          "transform": { "x": 7.45, "y": 0, "z": 0.6, "rotationY": -1.5707963267948966 }
+          "transform": {
+            "x": 7.45,
+            "y": 0,
+            "z": 0.6,
+            "rotationY": -1.5707963267948966
+          }
         },
         {
           "id": "gallery.scarf-rack",
           "assetId": "gallery.scarf-rack",
           "label": "Wrought-iron scarf rack",
-          "transform": { "x": 6.6, "y": 0, "z": -2.4, "rotationY": 0 }
+          "transform": {
+            "x": 6.6,
+            "y": 0,
+            "z": -2.4,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.jewelry-tower-east",
           "assetId": "gallery.jewelry-case",
           "label": "Glass curio jewelry tower",
-          "transform": { "x": 2.5, "y": 0, "z": 2.8, "rotationY": 0 }
+          "transform": {
+            "x": 2.5,
+            "y": 0,
+            "z": 2.8,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.jewelry-tower-west",
           "assetId": "gallery.jewelry-case",
           "label": "Inner bay glass jewelry tower",
-          "transform": { "x": -3.1, "y": 0, "z": -0.6, "rotationY": 0 }
+          "transform": {
+            "x": -3.1,
+            "y": 0,
+            "z": -0.6,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.pedestal-1",
           "assetId": "gallery.pedestal",
           "label": "Ceramic vase pedestal",
-          "transform": { "x": 1.6, "y": 0, "z": -2.6, "rotationY": 0 }
+          "transform": {
+            "x": 1.6,
+            "y": 0,
+            "z": -2.6,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.ceramic-vase",
           "assetId": "gallery.ceramic-vase",
           "label": "Turquoise ceramic vase",
-          "transform": { "x": 1.6, "y": 0.92, "z": -2.6, "rotationY": 0 }
+          "transform": {
+            "x": 1.6,
+            "y": 0.92,
+            "z": -2.6,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.pedestal-2",
           "assetId": "gallery.pedestal",
           "label": "Blown glass pedestal",
-          "transform": { "x": 4.0, "y": 0, "z": -1.8, "rotationY": 0 }
+          "transform": {
+            "x": 4,
+            "y": 0,
+            "z": -1.8,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.blown-glass",
           "assetId": "gallery.blown-glass",
           "label": "Blown-glass sculpture",
-          "transform": { "x": 4.0, "y": 0.92, "z": -1.8, "rotationY": 0 }
+          "transform": {
+            "x": 4,
+            "y": 0.92,
+            "z": -1.8,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.pedestal-3",
           "assetId": "gallery.pedestal",
           "label": "Centerpiece goose pedestal",
-          "transform": { "x": 1.5, "y": 0, "z": 0.2, "rotationY": 0 }
+          "transform": {
+            "x": 1.5,
+            "y": 0,
+            "z": 0.2,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.goose-sculpture",
           "assetId": "gallery.goose-sculpture",
           "label": "Folk-art goose figurine",
-          "transform": { "x": 1.5, "y": 0.92, "z": 0.2, "rotationY": 0 }
+          "transform": {
+            "x": 1.5,
+            "y": 0.92,
+            "z": 0.2,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.pedestal-4",
           "assetId": "gallery.pedestal",
           "label": "Terracotta pot pedestal",
-          "transform": { "x": 4.5, "y": 0, "z": 2.2, "rotationY": 0 }
+          "transform": {
+            "x": 4.5,
+            "y": 0,
+            "z": 2.2,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.terracotta-pot",
           "assetId": "gallery.terracotta-pot",
           "label": "Painted terracotta pot",
-          "transform": { "x": 4.5, "y": 0.92, "z": 2.2, "rotationY": 0 }
+          "transform": {
+            "x": 4.5,
+            "y": 0.92,
+            "z": 2.2,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.pedestal-5",
           "assetId": "gallery.pedestal",
           "label": "Turned wood bowl pedestal",
-          "transform": { "x": -4.6, "y": 0, "z": -2.4, "rotationY": 0 }
+          "transform": {
+            "x": -4.6,
+            "y": 0,
+            "z": -2.4,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.wood-bowl",
           "assetId": "gallery.wood-bowl",
           "label": "Turned aspen wood bowl",
-          "transform": { "x": -4.6, "y": 0.92, "z": -2.4, "rotationY": 0 }
+          "transform": {
+            "x": -4.6,
+            "y": 0.92,
+            "z": -2.4,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.plant-nw",
           "assetId": "coffee.potted-plant",
           "label": "Gallery corner plant NW",
-          "transform": { "x": -6.9, "y": 0, "z": -4.9, "rotationY": 0 }
+          "transform": {
+            "x": -6.9,
+            "y": 0,
+            "z": -4.9,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.plant-se",
           "assetId": "coffee.potted-plant",
           "label": "Gallery corner plant SE",
-          "transform": { "x": 6.8, "y": 0, "z": 4.5, "rotationY": 0 }
+          "transform": {
+            "x": 6.8,
+            "y": 0,
+            "z": 4.5,
+            "rotationY": 0
+          }
         },
         {
           "id": "gallery.plant-sw",
           "assetId": "coffee.potted-plant",
           "label": "Gallery corner plant SW",
-          "transform": { "x": -6.9, "y": 0, "z": 4.5, "rotationY": 0 }
+          "transform": {
+            "x": -6.9,
+            "y": 0,
+            "z": 4.5,
+            "rotationY": 0
+          }
         }
       ],
       "controlLinks": [
@@ -2305,9 +2599,9 @@
       "toInstanceId": "plaza.gallery-entrance",
       "triggerRadius": 0.72,
       "targetPosition": {
-        "x": -22,
+        "x": -16.4,
         "y": 0,
-        "z": -35.2
+        "z": -35.75
       },
       "targetHeading": 0
     }
