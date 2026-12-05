@@ -1,5 +1,6 @@
 import { createBikeRack } from "./BikeRackView.ts";
 import { createClothingStore } from "./ClothingStoreView.ts";
+import { createSearsIceCream } from "./SearsIceCreamView.ts";
 import { createGalleryMasterpiece } from "./GalleryMasterpieceView.ts";
 import { createGasMeterBank } from "./GasMeterBankView.ts";
 import { createPointedPlanter } from "./PointedPlanterView.ts";
@@ -1026,6 +1027,9 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
     }
     case "oldtown.clothing-store": {
       const store = createClothingStore(); groups.register(instanceId, store); return store;
+    }
+    case "oldtown.sears-ice-cream": {
+      const block = createSearsIceCream(); groups.register(instanceId, block); return block;
     }
     case "oldtown.stage": {
       const stage = createTownStage(); groups.register(instanceId, stage); return stage;

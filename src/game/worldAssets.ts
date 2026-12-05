@@ -205,6 +205,12 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
     { shape: "circle", x: -1.18, z: 2.32, radius: 0.28 },
     { shape: "circle", x: 1.18, z: 2.32, radius: 0.28 },
   ], sightBlockers: [{ shape: "box", x: 0, z: -0.4, halfWidth: 4.0, halfDepth: 2.3 }], occludesCamera: true, blocksSight: true },
+  { assetId: "oldtown.sears-ice-cream", label: "Sears & Jack & Jill’s Ice Cream — connected block", category: "architecture", halfWidth: 6.6, halfDepth: 3.45, colliders: [
+    { shape: "box", x: 0, z: -0.4, halfWidth: 6.5, halfDepth: 2.3 },
+    { shape: "circle", x: 1.22, z: 2.62, radius: 0.38 },
+    { shape: "box", x: 4.15, z: 2.95, halfWidth: 0.85, halfDepth: 0.45 },
+    { shape: "box", x: 5.95, z: 2.66, halfWidth: 0.32, halfDepth: 0.25 },
+  ], sightBlockers: [{ shape: "box", x: 0, z: -0.4, halfWidth: 6.5, halfDepth: 2.3 }], occludesCamera: true, blocksSight: true },
   { assetId: "oldtown.trimble-mural-wall", label: "Old Town alley mural wall", category: "landmark", halfWidth: 3.75, halfDepth: 0.28, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 3.7, halfDepth: 0.25 }], occludesCamera: true, blocksSight: true, warnForOverlap: false },
   { assetId: "oldtown.acorn-lamp", label: "Trimble acorn lamp with flower basket", category: "lighting", halfWidth: 0.26, halfDepth: 0.55, colliders: [{ shape: "circle", x: 0, z: 0, radius: 0.22 }], warnForOverlap: false },
   { assetId: "street.sidewalk-tile", label: "Sidewalk tile", category: "ground", halfWidth: 4, halfDepth: 4, colliders: [], surfaceHeight: 0, surfacePriority: 3 },
