@@ -1,7 +1,30 @@
 import "./style.css";
 import { Game } from "./game/Game";
 
+function clearDevServiceWorker(): void {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  void navigator.serviceWorker.getRegistrations().then(async (registrations) => {
+    await Promise.all(registrations.map((registration) => registration.unregister()));
+    if ("caches" in window) {
+      const names = await caches.keys();
+      await Promise.all(names.filter((name) => name.startsWith("goose-game-")).map((name) => caches.delete(name)));
+    }
+    const reloadKey = "goose-game-dev-sw-cleared";
+    if (hadController && registrations.length > 0 && !sessionStorage.getItem(reloadKey)) {
+      sessionStorage.setItem(reloadKey, "1");
+      location.reload();
+    } else {
+      sessionStorage.removeItem(reloadKey);
+    }
+  }).catch(() => undefined);
+}
+
 function registerOfflineServiceWorker(): void {
+  if (!import.meta.env.PROD) {
+    clearDevServiceWorker();
+    return;
+  }
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
   const base = import.meta.env.BASE_URL;
   watchForNewVersion();
