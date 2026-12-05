@@ -693,27 +693,79 @@ export function createAuthoredAreaRules(area: WorldArea, transitions: readonly W
   };
 }
 
+/**
+ * Invisible gallery walkway track: wide-aisle waypoints and straight segments that
+ * stay well clear of every pedestal, jewelry tower, and counter so staff and art
+ * browsers move smoothly around the shop without cutting corners or jamming.
+ */
+const GALLERY_TRACK: TownGraph = {
+  nodes: [
+    position(0.0, 4.2),   // 0 front door aisle
+    position(-2.4, 4.2),  // 1 front of oak jewelry case
+    position(-5.8, 4.0),  // 2 SW wide aisle
+    position(-6.8, 3.1),  // 3 SW bend around checkout counter
+    position(-6.7, 1.1),  // 4 west end behind checkout counter
+    position(-5.9, -1.1), // 5 west bay SW of wood bowl
+    position(-6.1, -2.8), // 6 west bay W of wood bowl
+    position(-4.6, -3.8), // 7 north of pedestal-5 (wood bowl)
+    position(-2.0, -2.2), // 8 west bay east aisle
+    position(0.3, -1.7),  // 9 central archway between bays
+    position(0.3, -4.1),  // 10 NW approach to masterpiece & pedestal-1
+    position(2.2, -4.1),  // 11 front of masterpiece & north of pedestal-1
+    position(4.6, -3.6),  // 12 north of pedestal-2 (blown glass)
+    position(5.7, -0.5),  // 13 wide east aisle
+    position(5.7, 3.5),   // 14 SE wide aisle south of pedestal-4
+    position(3.5, 4.2),   // 15 south of jewelry-tower-east
+    position(0.2, 1.5),   // 16 center aisle near pedestal-3 (goose)
+    position(-4.6, 1.1),  // 17 shopkeeper counter station
+  ],
+  edges: [
+    [0, 1], [1, 2], [2, 3], [3, 4], [4, 17], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9],
+    [9, 10], [10, 11], [11, 12], [12, 13], [13, 14], [14, 15], [15, 0],
+    [0, 16], [16, 9], [17, 5],
+  ],
+};
+
 function createTrimbleGalleryCrew(area: WorldArea, surfaces: readonly PlacementSurface[], entities: readonly WorldEntityDefinition[], exitPoint?: Readonly<Position>): GalleryCrewDefinition | undefined {
   const shopkeeperInstance = area.instances.find((item) => getWorldAsset(item.assetId)?.gameplayRole === "gallery-shopkeeper");
   const browserInstances = area.instances.filter((item) => getWorldAsset(item.assetId)?.gameplayRole === "gallery-browser");
   if (!shopkeeperInstance && browserInstances.length === 0) return undefined;
   const walk = createWalkMap(area);
+  // Keep only track nodes & edges that are still unobstructed if the layout was edited in the world editor.
+  const openTrackNodes = GALLERY_TRACK.nodes.map((node) => walk.open(node.x, node.z));
+  const trackEdges = GALLERY_TRACK.edges.filter(([a, b]) => openTrackNodes[a] && openTrackNodes[b]
+    && walk.segmentOpen(GALLERY_TRACK.nodes[a], GALLERY_TRACK.nodes[b]));
+  const useAuthoredTrack = trackEdges.length >= 12;
   const counter = area.instances.find((item) => item.assetId === "gallery.checkout-counter");
   const counterSpot = counter
     ? { position: worldPoint(counter, 0, -1.25), heading: counter.transform.rotationY + Math.PI }
     : shopkeeperInstance
       ? { position: { x: shopkeeperInstance.transform.x, y: shopkeeperInstance.transform.y, z: shopkeeperInstance.transform.z }, heading: shopkeeperInstance.transform.rotationY }
-      : { position: position(-4.6, 1.35), heading: Math.PI };
-  // Sort pedestals clockwise around the gallery center so visitors flow around the room in one direction.
+      : { position: position(-4.6, 1.1), heading: Math.PI };
+  // Smart spots: pair each pedestal with its nearest clear spot on the invisible gallery track,
+  // sorted clockwise around the room so visitors flow in one direction.
+  const claimedTrackNodes = new Set<number>();
   const pedestals: GalleryPedestalSpot[] = surfaces.filter((surface) => surface.kind === "table")
     .sort((a, b) => Math.atan2(a.position.z, a.position.x) - Math.atan2(b.position.z, b.position.x))
     .flatMap((surface) => {
-      // Prefer a clear spot with elbow room all around so people don't wedge between a pedestal and a case.
-      const offsets = [[0, 1.15], [0, -1.15], [1.15, 0], [-1.15, 0], [0, 1.05], [0, -1.05], [-1.05, 0], [1.05, 0]] as const;
-      const candidates = offsets.map(([dx, dz]) => position(surface.position.x + dx, surface.position.z + dz));
-      const approach = candidates.find((candidate) => walk.clear(candidate.x, candidate.z))
-        ?? candidates.find((candidate) => walk.open(candidate.x, candidate.z))
-        ?? position(surface.position.x, surface.position.z + 1.05);
+      let approach: Position | undefined;
+      if (useAuthoredTrack) {
+        const bestIndex = GALLERY_TRACK.nodes
+          .map((node, index) => ({ index, dist: Math.hypot(node.x - surface.position.x, node.z - surface.position.z) }))
+          .filter(({ index, dist }) => openTrackNodes[index] && !claimedTrackNodes.has(index) && dist <= 2.4)
+          .sort((a, b) => a.dist - b.dist)[0]?.index;
+        if (bestIndex !== undefined) {
+          claimedTrackNodes.add(bestIndex);
+          approach = GALLERY_TRACK.nodes[bestIndex];
+        }
+      }
+      if (!approach) {
+        const offsets = [[0, 1.15], [0, -1.15], [1.15, 0], [-1.15, 0], [0, 1.05], [0, -1.05], [-1.05, 0], [1.05, 0]] as const;
+        const candidates = offsets.map(([dx, dz]) => position(surface.position.x + dx, surface.position.z + dz));
+        approach = candidates.find((candidate) => walk.clear(candidate.x, candidate.z))
+          ?? candidates.find((candidate) => walk.open(candidate.x, candidate.z))
+          ?? position(surface.position.x, surface.position.z + 1.05);
+      }
       const heading = Math.atan2(-(surface.position.x - approach.x), -(surface.position.z - approach.z));
       return [{ surfaceId: surface.id, approach, heading }];
     });
@@ -747,41 +799,21 @@ function createTrimbleGalleryCrew(area: WorldArea, surfaces: readonly PlacementS
     startleRadius: 2.6,
     startleSeconds: 1.2,
   }));
-  const counterWaypoints = counter
-    ? [worldPoint(counter, -2.15, -1.25), worldPoint(counter, -2.15, 0), worldPoint(counter, -2.15, 1.25)]
-      .filter((point) => walk.open(point.x, point.z))
-    : [];
-  const masterpiece = area.instances.find((item) => item.assetId === "gallery.masterpiece");
-  const masterpieceWaypoints = masterpiece
-    ? [worldPoint(masterpiece, 0, 1.35), worldPoint(masterpiece, -1.8, 2.2), worldPoint(masterpiece, -1.8, 3.6)]
-      .filter((point) => walk.open(point.x, point.z))
-    : [];
-  const destinations = [
-    counterSpot.position,
-    ...counterWaypoints,
-    ...masterpieceWaypoints,
-    ...pedestals.map((pedestal) => pedestal.approach),
-    ...(shopkeeper ? [shopkeeper.position] : []),
-    ...browsers.map((browser) => browser.position),
-  ];
   const homePedestals: Record<string, string> = {};
   for (const entity of entities) {
     if (!entity.tags?.includes("art")) continue;
     const surface = surfaceUnder(surfaces, entity.position.x, entity.position.z);
     if (surface?.kind === "table") homePedestals[entity.id] = surface.id;
   }
-  const graph = createTownGraph(area, destinations, walk);
-  // Link sequential aisle waypoints (counter pass-through & masterpiece aisle) so the shopkeeper walks directly through them.
-  const edges = [...graph.edges];
-  const linkChain = (startIndex: number, points: readonly Position[]) => {
-    for (let i = 0; i < points.length - 1; i += 1) {
-      if (walk.segmentOpen(points[i], points[i + 1])) edges.push([startIndex + i, startIndex + i + 1]);
-    }
-  };
-  const destStart = graph.nodes.length - destinations.length;
-  linkChain(destStart + 1, counterWaypoints);
-  linkChain(destStart + 1 + counterWaypoints.length, masterpieceWaypoints);
-  return { shopkeeper, browsers, pedestals, homePedestals, graph: { nodes: graph.nodes, edges }, canPass: walk.segmentOpen };
+  const graph: TownGraph = useAuthoredTrack
+    ? { nodes: GALLERY_TRACK.nodes, edges: trackEdges }
+    : createTownGraph(area, [
+      counterSpot.position,
+      ...pedestals.map((pedestal) => pedestal.approach),
+      ...(shopkeeper ? [shopkeeper.position] : []),
+      ...browsers.map((browser) => browser.position),
+    ], walk);
+  return { shopkeeper, browsers, pedestals, homePedestals, graph, canPass: walk.segmentOpen };
 }
 
 export function createTrimbleGalleryRules(area: WorldArea, transitions: readonly WorldAreaTransition[] = []): WorldRules {

@@ -166,9 +166,11 @@ interface MutableBrowser {
 }
 
 const ARRIVE = 0.08;
-const PLACE_REACH = 1.25;
+const PLACE_REACH = 1.65;
 const PICKUP_REACH = 0.95;
 const DISPLACED_THRESHOLD = 0.45;
+/** Personal-space buffer around occupied smart spots so characters spread across the shop. */
+const SPOT_BUFFER_RADIUS = 2.6;
 const distance2d = (a: Readonly<Position>, b: Readonly<Position>): number => Math.hypot(a.x - b.x, a.z - b.z);
 const headingTo = (from: Readonly<Position>, to: Readonly<Position>): number => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 const isGalleryPiece = (entity: GalleryEntity): boolean => entity.tags.includes("art") || entity.tags.includes("sign");
@@ -659,10 +661,43 @@ export class GalleryCrew {
     return reserved;
   }
 
-  /** Picks the next free pedestal in one-way gallery order so visitors flow in the same direction. */
+  /**
+   * Spots inside another character's personal-space buffer: both the occupied spot
+   * itself, its immediate neighbors on the loop, and any spot within `SPOT_BUFFER_RADIUS`
+   * of another gallery person.
+   */
+  private bufferedPedestals(excludeId: string): Set<number> {
+    const count = this.definition.pedestals.length;
+    const reserved = this.reservedPedestals(excludeId);
+    const buffered = new Set<number>(reserved);
+    for (const index of reserved) {
+      buffered.add((index + 1) % count);
+      buffered.add((index + count - 1) % count);
+    }
+    const others: Readonly<Position>[] = [];
+    if (this.shopkeeper && this.shopkeeper.definition.id !== excludeId) others.push(this.shopkeeper.position);
+    for (const other of this.browsers) {
+      if (other.definition.id !== excludeId) others.push(other.position);
+    }
+    for (let i = 0; i < count; i += 1) {
+      const spot = this.definition.pedestals[i].approach;
+      if (others.some((pos) => distance2d(pos, spot) <= SPOT_BUFFER_RADIUS)) buffered.add(i);
+    }
+    return buffered;
+  }
+
+  /**
+   * Picks the next clear smart spot along the one-way invisible track: prefers spots
+   * outside every other person's buffer, falling back to any unreserved spot if needed.
+   */
   private nextFreePedestal(currentIndex: number, actorId: string): number {
     const count = this.definition.pedestals.length;
     if (count <= 1) return 0;
+    const buffered = this.bufferedPedestals(actorId);
+    for (let step = 1; step <= count; step += 1) {
+      const candidate = (currentIndex + step) % count;
+      if (!buffered.has(candidate)) return candidate;
+    }
     const reserved = this.reservedPedestals(actorId);
     for (let step = 1; step <= count; step += 1) {
       const candidate = (currentIndex + step) % count;
@@ -715,7 +750,10 @@ export class GalleryCrew {
     }
     const last = actor.path[actor.path.length - 1];
     if (actor.path.length === 0 || (repathOnDrift && (!last || distance2d(last, goal) > 0.6))) {
-      actor.path = routeOverGraph(this.definition.graph, this.links, this.definition.canPass, actor.position, goal) ?? [{ ...goal }];
+      // Strictly follow the invisible gallery track rails during normal walking/browsing so nobody
+      // cuts diagonals across pedestals; allow direct stepping only when actively chasing the goose.
+      const shortcut = repathOnDrift ? this.definition.canPass : () => false;
+      actor.path = routeOverGraph(this.definition.graph, this.links, shortcut, actor.position, goal) ?? [{ ...goal }];
     }
     while (actor.path.length > 0 && distance2d(actor.position, actor.path[0]) <= ARRIVE) actor.path.shift();
     const next = actor.path[0];

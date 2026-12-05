@@ -127,9 +127,9 @@ test("placing an outside item on a pedestal completes Make modern art and fools 
   assert.equal(entity(inside, can.id).restingOn, firstArt.restingOn);
   assert.equal(inside.isObjectiveComplete(GALLERY_TASK_IDS.modernArt), true);
 
-  // Move the goose out of the way and let a browser admire the pedestal with the beer can.
+  // Move the goose out of the way and let a browser circulate along the invisible track to admire the beer can.
   inside.setPlayerTransform({ x: 0, y: 0, z: 4.5 }, 0);
-  runUntil(inside, () => inside.isObjectiveComplete(GALLERY_TASK_IDS.foolCritic), 30);
+  runUntil(inside, () => inside.isObjectiveComplete(GALLERY_TASK_IDS.foolCritic), 60);
 });
 
 test("playing the painted street piano in Trimble Court alley completes Play a little tune", () => {
@@ -169,7 +169,7 @@ test("gallery visitors and shopkeeper circulate cleanly without jamming on the s
     for (let i = 0; i < admiring.length; i += 1) {
       for (let j = i + 1; j < admiring.length; j += 1) {
         const d = Math.hypot(admiring[i].position.x - admiring[j].position.x, admiring[i].position.z - admiring[j].position.z);
-        assert.ok(d > 0.6, `${admiring[i].id} and ${admiring[j].id} crowded the same pedestal (${d.toFixed(2)}m)`);
+        assert.ok(d > 1.8, `${admiring[i].id} and ${admiring[j].id} violated the spot buffer (${d.toFixed(2)}m)`);
       }
     }
   }
