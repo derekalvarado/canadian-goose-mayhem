@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 34,
+  "canonicalRevision": 35,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -37,6 +37,11 @@
         {
           "x": -2,
           "z": 0,
+          "playable": false
+        },
+        {
+          "x": -2,
+          "z": -1,
           "playable": false
         }
       ],
@@ -222,10 +227,10 @@
           "assetId": "oldtown.coopersmith-pub",
           "label": "CooperSmith’s Pub & Brewing",
           "transform": {
-            "x": -33.07,
+            "x": -33,
             "y": 0,
-            "z": 14.52,
-            "rotationY": 1.8680664625997156
+            "z": 20.25,
+            "rotationY": 1.2735261909900777
           }
         },
         {
@@ -893,7 +898,7 @@
           "assetId": "oldtown.shade-tree",
           "label": "Old Town shade tree",
           "transform": {
-            "x": -51.5,
+            "x": -49.5,
             "y": 0,
             "z": 7.5,
             "rotationY": 0
@@ -1124,10 +1129,10 @@
           "assetId": "oldtown.trimble-skybridge",
           "label": "Trimble Court glass skybridge",
           "transform": {
-            "x": -19,
+            "x": -18.75,
             "y": 0,
-            "z": -19,
-            "rotationY": 0
+            "z": -21.75,
+            "rotationY": -0.26179938779914946
           }
         },
         {
@@ -1135,9 +1140,9 @@
           "assetId": "oldtown.trimble-archway",
           "label": "Trimble Court dragonfly archway",
           "transform": {
-            "x": -19,
+            "x": -19.25,
             "y": 0,
-            "z": -20.75,
+            "z": -25.75,
             "rotationY": 0
           }
         },
@@ -1157,10 +1162,10 @@
           "assetId": "oldtown.street-piano",
           "label": "Pianos About Town painted piano",
           "transform": {
-            "x": -26.25,
+            "x": -18,
             "y": 0,
-            "z": -9.5,
-            "rotationY": -1.5707963267948966
+            "z": -8.25,
+            "rotationY": 1.5707963267948966
           }
         },
         {
@@ -1168,9 +1173,9 @@
           "assetId": "oldtown.piano-bench",
           "label": "Painted piano bench",
           "transform": {
-            "x": -27,
+            "x": -17.5,
             "y": 0,
-            "z": -9.5,
+            "z": -8.25,
             "rotationY": -1.5707963267948966
           }
         },
@@ -1236,7 +1241,7 @@
           "transform": {
             "x": 4.5,
             "y": 0,
-            "z": -27.5,
+            "z": -26.25,
             "rotationY": 0
           }
         },
@@ -1270,6 +1275,193 @@
             "x": -11.75,
             "y": 0,
             "z": -19.75,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "paving-base-mxajdtif",
+          "assetId": "plaza.paving-base",
+          "label": "Plaza paving base",
+          "transform": {
+            "x": -85,
+            "y": 0,
+            "z": 0,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.pointed-planter-mxak6hnr",
+          "assetId": "oldtown.pointed-planter",
+          "label": "Pointed plaza planter",
+          "transform": {
+            "x": -58,
+            "y": 0,
+            "z": 1.75,
+            "rotationY": 0.8726646259971648
+          }
+        },
+        {
+          "id": "oldtown.shade-tree-mxakdck7",
+          "assetId": "oldtown.shade-tree",
+          "label": "Old Town shade tree",
+          "transform": {
+            "x": -59.75,
+            "y": 0,
+            "z": 3,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.pointed-planter-mxake7yh",
+          "assetId": "oldtown.pointed-planter",
+          "label": "Pointed plaza planter",
+          "transform": {
+            "x": -64,
+            "y": 0,
+            "z": -5.5,
+            "rotationY": 0.9599310885968813
+          }
+        },
+        {
+          "id": "oldtown.flower-bed-mxakf02e",
+          "assetId": "oldtown.flower-bed",
+          "label": "Stone-edged flower bed",
+          "transform": {
+            "x": -57.75,
+            "y": 0,
+            "z": 10.25,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.flower-bed-mxakh7l3",
+          "assetId": "oldtown.flower-bed",
+          "label": "Stone-edged flower bed",
+          "transform": {
+            "x": -62.25,
+            "y": 0,
+            "z": 10.25,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.flower-bed-mxakhehx",
+          "assetId": "oldtown.flower-bed",
+          "label": "Stone-edged flower bed",
+          "transform": {
+            "x": -66.75,
+            "y": 0,
+            "z": 10.25,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.flower-bed-mxakhljt",
+          "assetId": "oldtown.flower-bed",
+          "label": "Stone-edged flower bed",
+          "transform": {
+            "x": -70.5,
+            "y": 0,
+            "z": 10.25,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.flower-bed-mxakhqxz",
+          "assetId": "oldtown.flower-bed",
+          "label": "Stone-edged flower bed",
+          "transform": {
+            "x": -74.75,
+            "y": 0,
+            "z": 10.25,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.flower-bed-mxakhx1q",
+          "assetId": "oldtown.flower-bed",
+          "label": "Stone-edged flower bed",
+          "transform": {
+            "x": -79.25,
+            "y": 0,
+            "z": 10.25,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.pointed-planter-mxakicxm",
+          "assetId": "oldtown.pointed-planter",
+          "label": "Pointed plaza planter",
+          "transform": {
+            "x": -68.75,
+            "y": 0,
+            "z": -2.5,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.pointed-planter-mxakizxf",
+          "assetId": "oldtown.pointed-planter",
+          "label": "Pointed plaza planter",
+          "transform": {
+            "x": -74.5,
+            "y": 0,
+            "z": -2.5,
+            "rotationY": 1.3877787807814454e-17
+          }
+        },
+        {
+          "id": "oldtown.pointed-planter-mxakm392",
+          "assetId": "oldtown.pointed-planter",
+          "label": "Pointed plaza planter",
+          "transform": {
+            "x": -54,
+            "y": 0,
+            "z": -10.75,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.pointed-planter-mxakmumm",
+          "assetId": "oldtown.pointed-planter",
+          "label": "Pointed plaza planter",
+          "transform": {
+            "x": -79.5,
+            "y": 0,
+            "z": -4.75,
+            "rotationY": -0.7853981633974484
+          }
+        },
+        {
+          "id": "oldtown.fireplace-mxakp2li",
+          "assetId": "oldtown.fireplace",
+          "label": "Communal fireplace",
+          "transform": {
+            "x": -72.25,
+            "y": 0,
+            "z": 4.5,
+            "rotationY": -4.440892098500626e-16
+          }
+        },
+        {
+          "id": "oldtown.flower-bed-mxakprlo",
+          "assetId": "oldtown.flower-bed",
+          "label": "Stone-edged flower bed",
+          "transform": {
+            "x": -73,
+            "y": 0,
+            "z": 4,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.flower-bed-mxakpwv4",
+          "assetId": "oldtown.flower-bed",
+          "label": "Stone-edged flower bed",
+          "transform": {
+            "x": -72.75,
+            "y": 0,
+            "z": 5,
             "rotationY": 0
           }
         }
