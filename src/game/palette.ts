@@ -321,6 +321,10 @@ export const PALETTE = {
     muralRust: 0xa85541,
     muralCream: 0xd8ceb6,
     muralSlate: 0x5a6366,
+    spigotHandle: 0xc93b2b,
+    beer: 0xd99b26,
+    beerDark: 0xb67214,
+    beerFoam: 0xf6eed8,
   },
   trashCan: {
     body: 0x414647,

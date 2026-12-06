@@ -306,6 +306,136 @@ export class GameAudio {
     this.scrape = { source, gain, nodes: [source, airBoom, topBoom, soften, box, boxDamping, boxFeedback, boxLevel, gain] };
   }
 
+  private beerSpray?: { source: AudioBufferSourceNode; gain: GainNode; nodes: AudioNode[] };
+  private tugCreakNextAt = 0;
+
+  /** Crisp snap followed by a ringing iron-bar-on-paving clang and double bounce. */
+  playTankBarPop(): void {
+    const context = this.runningContext(); if (!context) return;
+    const now = context.currentTime;
+
+    const triggerMetalHit = (offset: number, volume: number, ringSeconds: number, pitchScale = 1): void => {
+      const start = now + offset;
+      // Sharp impact transient (high-passed noise click for iron striking stone).
+      const clickLen = Math.max(1, Math.floor(context.sampleRate * 0.028));
+      const noiseBuf = context.createBuffer(1, clickLen, context.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < clickLen; i += 1) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (clickLen * 0.22));
+      }
+      const noise = context.createBufferSource();
+      noise.buffer = noiseBuf;
+      const hp = context.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.value = 1800;
+      const noiseGain = context.createGain();
+      noiseGain.gain.setValueAtTime(volume * 1.4, start);
+      noiseGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.028);
+      noise.connect(hp); hp.connect(noiseGain); noiseGain.connect(context.destination);
+      noise.start(start);
+      noise.onended = () => { noise.disconnect(); hp.disconnect(); noiseGain.disconnect(); };
+
+      // Inharmonic steel-bar resonant modes (held steady in pitch for a true metallic clang).
+      const modes: readonly (readonly [number, number, number, OscillatorType])[] = [
+        [418, 0.36, 1.0, "triangle"],
+        [726, 0.28, 0.85, "sine"],
+        [1152, 0.26, 0.72, "square"],
+        [1695, 0.22, 0.58, "sine"],
+        [2270, 0.16, 0.45, "triangle"],
+        [3240, 0.11, 0.32, "sine"],
+      ];
+      const master = context.createGain();
+      master.gain.setValueAtTime(volume, start);
+      const bodyFilter = context.createBiquadFilter();
+      bodyFilter.type = "bandpass";
+      bodyFilter.frequency.value = 1450 * pitchScale;
+      bodyFilter.Q.value = 0.65;
+      bodyFilter.connect(master);
+      master.connect(context.destination);
+
+      for (const [freq, weight, decayRatio, type] of modes) {
+        const osc = context.createOscillator();
+        const gain = context.createGain();
+        const dur = ringSeconds * decayRatio;
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq * pitchScale, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(weight, start + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        osc.connect(gain);
+        gain.connect(bodyFilter);
+        osc.start(start);
+        osc.stop(start + dur + 0.02);
+        osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+      }
+      window.setTimeout(() => { bodyFilter.disconnect(); master.disconnect(); }, (offset + ringSeconds + 0.15) * 1000);
+    };
+
+    // Quick snap as the bar pulls free, then heavy clang + two settling bounces on stone.
+    triggerMetalHit(0.0, 0.16, 0.18, 1.22);
+    triggerMetalHit(0.11, 0.34, 0.68, 1.0);
+    triggerMetalHit(0.28, 0.21, 0.42, 1.03);
+    triggerMetalHit(0.41, 0.11, 0.25, 0.99);
+  }
+
+  /** Periodic metallic creak/strain pulses while the goose tugs on the loose bar (`progress` 0..1). */
+  pulseTankTug(progress: number): void {
+    const context = this.runningContext(); if (!context) return;
+    const now = context.currentTime;
+    if (now < this.tugCreakNextAt) return;
+    this.tugCreakNextAt = now + Math.max(0.24, 0.48 - progress * 0.2);
+    const osc = context.createOscillator();
+    const filter = context.createBiquadFilter();
+    const gain = context.createGain();
+    osc.type = "sawtooth";
+    const base = 140 + progress * 150;
+    osc.frequency.setValueAtTime(base, now);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.45, now + 0.11);
+    osc.frequency.exponentialRampToValueAtTime(base * 0.9, now + 0.19);
+    filter.type = "bandpass"; filter.frequency.value = 620 + progress * 480; filter.Q.value = 3.2;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.045 + progress * 0.035, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+    osc.connect(filter); filter.connect(gain); gain.connect(context.destination);
+    osc.start(now); osc.stop(now + 0.22);
+    osc.onended = () => { osc.disconnect(); filter.disconnect(); gain.disconnect(); };
+  }
+
+  /** Pressurized frothy beer spray loop while the spigot is blasting (`loudness` 0..1, 0 stops it). */
+  setBeerSpray(loudness: number): void {
+    const context = this.context;
+    if (loudness <= 0.001) {
+      if (!this.beerSpray || !context) return;
+      const { source, gain, nodes } = this.beerSpray; this.beerSpray = undefined;
+      gain.gain.setTargetAtTime(0, context.currentTime, 0.08);
+      window.setTimeout(() => { try { source.stop(); } catch { /* already stopped */ } for (const node of nodes) node.disconnect(); }, 450);
+      return;
+    }
+    if (this.beerSpray) {
+      if (!context) return;
+      this.beerSpray.gain.gain.setTargetAtTime(loudness * 0.16, context.currentTime, 0.06);
+      return;
+    }
+    const running = this.runningContext();
+    if (!running) return;
+    const sampleRate = running.sampleRate;
+    const buffer = running.createBuffer(1, sampleRate * 2, sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    const source = running.createBufferSource();
+    source.buffer = buffer; source.loop = true;
+    const bandpass = running.createBiquadFilter();
+    bandpass.type = "bandpass"; bandpass.frequency.value = 1150; bandpass.Q.value = 0.85;
+    const highpass = running.createBiquadFilter();
+    highpass.type = "highpass"; highpass.frequency.value = 420;
+    const gain = running.createGain();
+    gain.gain.value = 0;
+    source.connect(bandpass); bandpass.connect(highpass); highpass.connect(gain); gain.connect(running.destination);
+    source.start();
+    gain.gain.setTargetAtTime(loudness * 0.16, running.currentTime, 0.05);
+    this.beerSpray = { source, gain, nodes: [source, bandpass, highpass, gain] };
+  }
+
   async playHonk(): Promise<void> {
     await this.play(HONK_URL, 0.72);
   }

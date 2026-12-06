@@ -4,6 +4,7 @@ interface TouchControlsOptions {
   onMove(command: TouchCommand): void;
   onHonk(): void;
   onInteract(): void;
+  onInteractHeld?(held: boolean): void;
   onWings(): void;
   onSneak(): void;
   onThreatening(held: boolean): void;
@@ -59,6 +60,7 @@ export class TouchControls {
     this.threatPointerId = null;
     this.joystick.end();
     this.options.onMove({ moveX: 0, moveY: 0, hurry: false });
+    this.options.onInteractHeld?.(false);
     this.options.onThreatening(false);
     this.stick.hidden = true;
   };
@@ -103,6 +105,7 @@ export class TouchControls {
     this.interactPointerId = event.pointerId;
     this.interact.setPointerCapture(event.pointerId);
     this.options.onInteract();
+    this.options.onInteractHeld?.(true);
     event.preventDefault();
   };
 
@@ -130,7 +133,10 @@ export class TouchControls {
       this.stick.hidden = true;
     }
     if (event.pointerId === this.honkPointerId) this.honkPointerId = null;
-    if (event.pointerId === this.interactPointerId) this.interactPointerId = null;
+    if (event.pointerId === this.interactPointerId) {
+      this.interactPointerId = null;
+      this.options.onInteractHeld?.(false);
+    }
     if (event.pointerId === this.threatPointerId) {
       this.threatPointerId = null;
       this.options.onThreatening(false);

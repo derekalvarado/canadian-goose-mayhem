@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { createWorldAssetView, SplashPadView } from "./PlazaWorld.ts";
+import { BreweryTankView } from "./BreweryTankView.ts";
 import { JanitorView } from "./JanitorView.ts";
 import { SplashKidView } from "./SplashKidView.ts";
 import { CafePersonView } from "./CafePersonView.ts";
@@ -41,6 +42,7 @@ const BEAK_GRIPS: Readonly<Record<string, Readonly<{ offset: THREE.Vector3Tuple;
   "gallery.wood-bowl": { offset: [0, -0.14, 0.01] },
   "gallery.goose-sculpture": { offset: [0, -0.26, 0.01] },
   "gallery.do-not-touch-sign": { offset: [0, -0.34, 0.02] },
+  "oldtown.tank-fence-bar": { offset: [0, -0.02, -0.03], rotation: [0, Math.PI / 2, 0] },
 };
 /** How people hold things: the prop sits `inward` of the palm (toward their middle) and `below` it. */
 const HAND_GRIPS: Readonly<Record<string, Readonly<{ inward: number; below: number }>>> = {
@@ -67,7 +69,7 @@ const DRAG_BASIS = new THREE.Matrix4();
 /** How high a lying item's middle sits above the ground, so it rests on it rather than in it. */
 const LYING_CLEARANCE = 0.05;
 
-type GameplayView = SplashPadView | JanitorView | SplashKidView | CafePersonView | TownspersonView | DogView | MusicianView;
+type GameplayView = SplashPadView | BreweryTankView | JanitorView | SplashKidView | CafePersonView | TownspersonView | DogView | MusicianView;
 
 export class WorldView extends THREE.Group {
   readonly instances = new Map<string, THREE.Group>();
@@ -121,7 +123,7 @@ export class WorldView extends THREE.Group {
     );
     const fadeGroups = registerOcclusion ? this.occlusionFadeGroups : new OcclusionFadeGroupRegistry();
     const view = createWorldAssetView(instance.assetId, fadeGroups, instance.id);
-    const gameplay = view instanceof SplashPadView || view instanceof JanitorView || view instanceof SplashKidView || view instanceof CafePersonView
+    const gameplay = view instanceof SplashPadView || view instanceof BreweryTankView || view instanceof JanitorView || view instanceof SplashKidView || view instanceof CafePersonView
       || view instanceof TownspersonView || view instanceof DogView || view instanceof MusicianView;
     // Draw-call savings: tiny pieces skip shadows, and scenery that never moves is combined.
     dropSmallShadows(view);
@@ -231,13 +233,20 @@ export class WorldView extends THREE.Group {
         const wrapper = this.instances.get(instance.id); if (wrapper) wrapper.visible = false;
       }
     }
+    for (const [id, wrapper] of this.instances) {
+      if (wrapper.userData.dynamicEntity && !present.has(id)) {
+        wrapper.visible = false;
+        if (wrapper.parent && wrapper.parent !== this) this.add(wrapper);
+      }
+    }
     for (const entity of snapshot.entities) {
       let wrapper = this.instances.get(entity.id);
       const assetId = this.activeArea?.instances.find((instance) => instance.id === entity.id)?.assetId ?? entity.assetId;
       if (!wrapper && assetId && getWorldAsset(assetId)) {
-        // Items that arrived from another area have no authored instance here.
+        // Items that arrived from another area or spawned dynamically (e.g. popped fence bar).
         wrapper = this.addInstance({ id: entity.id, assetId, label: entity.label,
           transform: { x: entity.position.x, y: entity.position.y, z: entity.position.z, rotationY: entity.heading } }, false);
+        wrapper.userData.dynamicEntity = true;
       }
       if (!wrapper) continue;
       wrapper.visible = entity.containedBy === undefined;
@@ -311,6 +320,10 @@ export class WorldView extends THREE.Group {
       const wrapper = this.instances.get(person.id); const view = this.gameplayViews.get(person.id);
       if (wrapper) { wrapper.position.set(person.position.x, person.position.y, person.position.z); wrapper.rotation.y = person.heading; }
       if (view instanceof TownspersonView) view.setState(person);
+    }
+    if (snapshot.breweryTank) {
+      const tankView = this.gameplayViews.get(snapshot.breweryTank.id);
+      if (tankView instanceof BreweryTankView) tankView.setState(snapshot.breweryTank);
     }
     for (const person of snapshot.galleryPeople ?? []) {
       const wrapper = this.instances.get(person.id); const view = this.gameplayViews.get(person.id);

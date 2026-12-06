@@ -77,7 +77,7 @@ function parseCommand(value: unknown): NetworkPlayerCommand {
   if (!isRecord(value) || !isSafeSequence(value.sequence)) throw new Error("Invalid guest command sequence.");
   const moveX = value.moveX; const moveZ = value.moveZ;
   if (!isFiniteNumber(moveX) || !isFiniteNumber(moveZ)) throw new Error("Invalid guest movement.");
-  const booleans = ["hurry", "honkPressed", "interactPressed", "wingsSpread", "sneaking", "threatening"] as const;
+  const booleans = ["hurry", "honkPressed", "interactPressed", "interactHeld", "wingsSpread", "sneaking", "threatening"] as const;
   for (const key of booleans) if (value[key] !== undefined && !isBoolean(value[key])) throw new Error(`Invalid guest command ${key}.`);
   return {
     sequence: value.sequence,
@@ -86,6 +86,7 @@ function parseCommand(value: unknown): NetworkPlayerCommand {
     hurry: value.hurry === true,
     honkPressed: value.honkPressed === true,
     interactPressed: value.interactPressed === true,
+    interactHeld: value.interactHeld === true,
     wingsSpread: value.wingsSpread === true,
     sneaking: value.sneaking === true,
     threatening: value.threatening === true,
