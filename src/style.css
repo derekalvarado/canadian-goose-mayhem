@@ -1112,7 +1112,7 @@ kbd,
 
 .asset-drawer { position: absolute; top: max(18px, env(safe-area-inset-top)); bottom: max(18px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left)); z-index: 9; display: grid; grid-template-rows: auto 1fr auto; width: min(312px, calc(100vw - 36px)); border: 1px solid var(--line); border-radius: 22px 8px 22px 8px; background: rgb(32 63 49 / 94%); box-shadow: 0 18px 48px rgb(5 13 8 / 32%); backdrop-filter: blur(16px); overflow: hidden; }
 .asset-drawer__header { display: grid; gap: 8px; padding: 16px 16px 10px; }
-.asset-drawer__titlebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.asset-drawer__titlebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 36px; }
 .asset-drawer__header p { margin: 0; color: var(--sun); font-size: 0.69rem; font-weight: 750; letter-spacing: 0.15em; text-transform: uppercase; }
 .asset-drawer__toggle-all { padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: rgb(15 26 18 / 45%); color: var(--ink); font-size: 0.68rem; font-weight: 650; cursor: pointer; }
 .asset-drawer__toggle-all:hover { background: rgb(15 26 18 / 72%); }
