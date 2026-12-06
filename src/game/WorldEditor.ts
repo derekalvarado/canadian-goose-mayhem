@@ -202,7 +202,18 @@ export class WorldEditor {
   private placeAtPoint(hit: THREE.Vector3): void {
     const asset = this.placingAssetId ? getWorldAsset(this.placingAssetId) : undefined; if (!asset) return;
     const x = Math.round(hit.x / SNAP) * SNAP; const z = Math.round(hit.z / SNAP) * SNAP; const id = `${asset.assetId.replace("plaza.", "")}-${Date.now().toString(36)}`;
-    this.mutate(`${asset.label} placed.`, () => { const created = createInstance(this.area, asset.assetId, id, x, z); created.transform.y = asset.surfaceHeight === undefined ? (getWorldGroundHeight(this.area, x, z) ?? 0) : 0; created.transform.rotationY = this.placingRotation; this.view.addInstance(created); this.selectInstance(created.id); });
+    const replacingSpawn = asset.gameplayRole === "goose-spawn" && this.area.instances.some((item) => getWorldAsset(item.assetId)?.gameplayRole === "goose-spawn");
+    this.mutate(replacingSpawn ? `${asset.label} moved.` : `${asset.label} placed.`, () => {
+      if (asset.gameplayRole === "goose-spawn") {
+        for (const existing of this.area.instances.filter((item) => getWorldAsset(item.assetId)?.gameplayRole === "goose-spawn")) {
+          const group = this.view.instances.get(existing.id);
+          if (group) this.view.remove(group);
+          this.view.instances.delete(existing.id);
+        }
+        this.area.instances = this.area.instances.filter((item) => getWorldAsset(item.assetId)?.gameplayRole !== "goose-spawn");
+      }
+      const created = createInstance(this.area, asset.assetId, id, x, z); created.transform.y = asset.surfaceHeight === undefined ? (getWorldGroundHeight(this.area, x, z) ?? 0) : 0; created.transform.rotationY = this.placingRotation; this.view.addInstance(created); this.selectInstance(created.id);
+    });
     this.catalog.notePlaced(asset.assetId);
   }
   private placeAtCameraFocus(keepPlacing: boolean): void {
@@ -272,7 +283,7 @@ export class WorldEditor {
       this.selectInstance(item.id);
     });
   };
-  private duplicate(): void { const item = this.area.instances.find((candidate) => candidate.id === this.selectedId); if (!item) return; this.mutate("Instance duplicated.", () => { const copy = createInstance(this.area, item.assetId, `${item.assetId.replace("plaza.", "")}-${Date.now().toString(36)}`, item.transform.x + SNAP, item.transform.z + SNAP); copy.transform.rotationY = item.transform.rotationY; const link = this.area.controlLinks.find((candidate) => candidate.controllerId === item.id); if (link) this.area.controlLinks.push({ controllerId: copy.id, targetId: link.targetId }); this.view.addInstance(copy); this.selectInstance(copy.id); }); }
+  private duplicate(): void { const item = this.area.instances.find((candidate) => candidate.id === this.selectedId); if (!item) return; if (getWorldAsset(item.assetId)?.gameplayRole === "goose-spawn") { this.setStatus("Each area can only have one Goose spawn.", true); return; } this.mutate("Instance duplicated.", () => { const copy = createInstance(this.area, item.assetId, `${item.assetId.replace("plaza.", "")}-${Date.now().toString(36)}`, item.transform.x + SNAP, item.transform.z + SNAP); copy.transform.rotationY = item.transform.rotationY; const link = this.area.controlLinks.find((candidate) => candidate.controllerId === item.id); if (link) this.area.controlLinks.push({ controllerId: copy.id, targetId: link.targetId }); this.view.addInstance(copy); this.selectInstance(copy.id); }); }
   private stopPlacing(message = "Placement stopped."): void { this.placing = false; this.placingAssetId = undefined; this.preview.visible = false; this.footprint.visible = false; this.preview.clear(); this.setStatus(message); }
   private togglePlayableChunk(): void { const position = this.selectedId ? this.area.instances.find((item) => item.id === this.selectedId)?.transform : this.orbit.target; const coordinate = worldChunkCoordinates(position?.x ?? 0, position?.z ?? 0); let chunkX = coordinate.x; let chunkZ = coordinate.z; this.mutate("Playable chunk updated.", () => { const chunk = toggleWorldChunkPlayable(this.area, coordinate.x, coordinate.z); chunkX = chunk.x; chunkZ = chunk.z; }); this.setStatus(`Chunk ${chunkX}, ${chunkZ} is now ${this.area.chunks.find((chunk) => chunk.x === chunkX && chunk.z === chunkZ)?.playable ? "playable" : "editor-only"}.`); }
   private removeSelected(): void { const index = this.area.instances.findIndex((item) => item.id === this.selectedId); if (index < 0) return; const removed = this.area.instances[index]; this.mutate(`${removed.label} deleted.`, () => { this.area.instances.splice(index, 1); this.area.controlLinks = this.area.controlLinks.filter((link) => link.controllerId !== removed.id && link.targetId !== removed.id); const group = this.view.instances.get(removed.id); if (group) this.view.remove(group); this.view.instances.delete(removed.id); this.selectInstance(this.area.instances[0]?.id); }); }

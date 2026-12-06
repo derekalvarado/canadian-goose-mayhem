@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 43,
+  "canonicalRevision": 44,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -1473,17 +1473,6 @@
             "x": -22.5,
             "y": 0,
             "z": 9.25,
-            "rotationY": 0
-          }
-        },
-        {
-          "id": "gameplay.goose-spawn-mxbafivs",
-          "assetId": "gameplay.goose-spawn",
-          "label": "Goose spawn",
-          "transform": {
-            "x": -17.5,
-            "y": 0,
-            "z": -27.75,
             "rotationY": 0
           }
         }
