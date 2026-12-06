@@ -16,6 +16,7 @@ import { Building1View } from "./Building1View.ts";
 import { createMillerBlockRow } from "./MillerBlockView.ts";
 import { TrashCanView } from "./TrashCanView.ts";
 import { BreweryTankView } from "./BreweryTankView.ts";
+import { createTankFenceBarView } from "./TankFenceBarView.ts";
 import { createCoopersmith } from "./CoopersmithView.ts";
 import { SplashPadView } from "./SplashPadView.ts";
 export { SplashPadView };
@@ -1039,6 +1040,7 @@ export function createWorldAssetView(assetId: string, groups: OcclusionFadeGroup
       groups.register(instanceId, tank);
       return tank;
     }
+    case "oldtown.tank-fence-bar": return createTankFenceBarView();
     case "oldtown.oval-inlay": return createTownInlay();
     case "oldtown.bench": return createTownBench();
     case "oldtown.flower-bed": return createTownBed();

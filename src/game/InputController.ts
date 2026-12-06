@@ -9,6 +9,7 @@ export interface InputFrame {
   hurry: boolean;
   honkPressed: boolean;
   interactPressed: boolean;
+  interactHeld: boolean;
   wingsSpread: boolean;
   sneaking: boolean;
   threatening: boolean;
@@ -68,6 +69,7 @@ export class InputController {
   private gamepadSneakWasDown = false;
   private touchMove = new THREE.Vector2();
   private touchHurry = false;
+  private touchInteractHeld = false;
   private touchThreatening = false;
   private connectedGamepad = false;
   private readonly onDeviceChanged: (device: InputDevice, connected: boolean) => void;
@@ -91,6 +93,7 @@ export class InputController {
     let hurry = this.keys.has("ShiftLeft") || this.keys.has("ShiftRight");
     let honkPressed = this.honkQueued;
     let interactPressed = this.interactionQueued;
+    let interactHeld = this.keys.has("KeyF") || this.touchInteractHeld;
     let threatening = this.keys.has("ControlLeft") || this.keys.has("ControlRight") || this.touchThreatening;
     this.honkQueued = false;
     this.interactionQueued = false;
@@ -131,6 +134,7 @@ export class InputController {
 
       if (gamepadHonkDown && !this.gamepadHonkWasDown) honkPressed = true;
       if (gamepadInteractDown && !this.gamepadInteractWasDown) interactPressed = true;
+      interactHeld ||= gamepadInteractDown;
       this.gamepadHonkWasDown = gamepadHonkDown;
       this.gamepadInteractWasDown = gamepadInteractDown;
     } else {
@@ -154,6 +158,7 @@ export class InputController {
       hurry,
       honkPressed,
       interactPressed,
+      interactHeld,
       wingsSpread: this.wingsSpread,
       sneaking: this.sneaking,
       threatening,
@@ -197,6 +202,7 @@ export class InputController {
     this.movement.set(0, 0);
     this.touchMove.set(0, 0);
     this.touchHurry = false;
+    this.touchInteractHeld = false;
     this.wingsSpread = false;
     this.sneaking = false;
     this.touchThreatening = false;
@@ -227,6 +233,14 @@ export class InputController {
   queueTouchInteraction(): void {
     this.interactionQueued = true;
     if (this.lastDevice !== "touch") {
+      this.lastDevice = "touch";
+      this.onDeviceChanged("touch", this.connectedGamepad);
+    }
+  }
+
+  setTouchInteractHeld(held: boolean): void {
+    this.touchInteractHeld = held;
+    if (held && this.lastDevice !== "touch") {
       this.lastDevice = "touch";
       this.onDeviceChanged("touch", this.connectedGamepad);
     }
@@ -295,6 +309,7 @@ export class InputController {
       hurry: mapped.hurry,
       honkPressed: mapped.honk && !memory.honk,
       interactPressed: mapped.interact && !memory.interact,
+      interactHeld: mapped.interact,
       wingsSpread: memory.wingsToggled,
       sneaking: memory.sneakToggled,
       threatening: mapped.threaten,
@@ -312,7 +327,7 @@ export class InputController {
   }
 
   private emptyGamepadFrame(): InputFrame {
-    return { move: new THREE.Vector2(), hurry: false, honkPressed: false, interactPressed: false,
+    return { move: new THREE.Vector2(), hurry: false, honkPressed: false, interactPressed: false, interactHeld: false,
       wingsSpread: false, sneaking: false, threatening: false, device: "gamepad" };
   }
 }

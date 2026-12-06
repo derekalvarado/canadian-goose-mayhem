@@ -41,7 +41,11 @@ function loadModel(): Promise<GLTF> {
 export class Goose extends THREE.Group {
   readonly ready: Promise<void>;
   private readonly mouthSocket = new THREE.Object3D();
+  private model?: THREE.Object3D;
   private mixer?: THREE.AnimationMixer;
+  private tugging = false;
+  private tugProgress = 0;
+  private blastedProgress?: number;
   private readonly actions = new Map<string, THREE.AnimationAction>();
   private readonly heldActions = new Map<HeldClip, THREE.AnimationAction>();
   private readonly poseProgress: Record<HeldClip, number> = { wings_spread: 0, aggressive: 0 };
@@ -92,6 +96,7 @@ export class Goose extends THREE.Group {
         object.receiveShadow = false;
         if (object instanceof THREE.SkinnedMesh) object.frustumCulled = false;
       });
+      this.model = model;
       this.add(model);
       const armature = model.getObjectByName("canada-goose") ?? model;
       model.traverse((object) => {
@@ -190,12 +195,19 @@ export class Goose extends THREE.Group {
     wingsSpread: boolean,
     sneakPose: boolean,
     backward = false,
+    tugging = false,
+    tugProgress = 0,
+    blastedProgress?: number,
   ): void {
     if (!this.mixer || !Number.isFinite(delta) || delta <= 0) return;
     const dt = Math.min(delta, 0.1);
+    this.tugging = tugging;
+    this.tugProgress = tugProgress;
+    this.blastedProgress = blastedProgress;
+    const blasting = blastedProgress !== undefined;
     let yaw = turnAmount * 0.5;
     let pitch = 0;
-    if (this.hasLookTarget) {
+    if (this.hasLookTarget && !tugging && !blasting) {
       this.updateWorldMatrix(true, false);
       this.localTarget.copy(this.lookTarget);
       this.worldToLocal(this.localTarget);
@@ -208,17 +220,19 @@ export class Goose extends THREE.Group {
         pitch = Math.atan2(dy, Math.max(0.25, Math.hypot(dx, dz)));
       }
     }
-    this.animation.update(dt, speedRatio, turnAmount, wingsSpread, sneakPose, yaw, pitch, backward);
+    const effectiveWings = wingsSpread || blasting || (tugging && Math.sin(this.animation.elapsed * 13.5) > 0.15);
+    this.animation.update(dt, blasting || tugging ? 0 : speedRatio, blasting || tugging ? 0 : turnAmount,
+      effectiveWings, tugging ? false : sneakPose, yaw, pitch, backward);
     for (const name of ["idle", "walk", "hurry", "sneak"] as GooseLocomotion[]) {
       const action = this.actions.get(name);
       if (!action) continue;
       action.setEffectiveWeight(this.animation.weights[name]);
       if (name !== "idle") action.time = this.animation.phase * action.getClip().duration;
     }
-    this.advanceHeldPose("wings_spread", wingsSpread, dt);
-    this.advanceHeldPose("aggressive", sneakPose, dt);
-    const flutter = THREE.MathUtils.smoothstep(this.animation.speed, 0.6, 1);
-    const wingWeight = this.animation.wings ** 2;
+    this.advanceHeldPose("wings_spread", effectiveWings, dt);
+    this.advanceHeldPose("aggressive", tugging ? false : sneakPose, dt);
+    const flutter = blasting ? 1 : tugging ? 0.75 : THREE.MathUtils.smoothstep(this.animation.speed, 0.6, 1);
+    const wingWeight = blasting ? 1 : tugging ? 0.55 + tugProgress * 0.35 : this.animation.wings ** 2;
     this.actions.get("wing_flap")?.setEffectiveWeight(wingWeight * (1 - flutter));
     this.actions.get("wing_flutter")?.setEffectiveWeight(wingWeight * flutter);
     // Mixer caches unchanged channels. Restore its base before layering so a
@@ -227,6 +241,7 @@ export class Goose extends THREE.Group {
     this.mixer.update(dt);
     for (const [name, bone] of this.bones) this.baseRotations.get(name)!.copy(bone.quaternion);
     this.applySecondaryMotion();
+    this.applyActionPoses();
   }
 
   private advanceHeldPose(name: HeldClip, held: boolean, delta: number): void {
@@ -343,5 +358,86 @@ export class Goose extends THREE.Group {
       state.turn * 0.035, -state.turn * state.speed * 0.055);
     // Tail's local Y runs along its length; local -Z is the rig's yaw axis.
     this.rotateBone("tail", 0, 0, state.turn * 0.12);
+  }
+
+  /** Procedural full-body poses for tugging the loose fence bar and getting blasted by beer. */
+  private applyActionPoses(): void {
+    const model = this.model;
+    if (!model) return;
+    const t = this.animation.elapsed;
+
+    if (this.blastedProgress !== undefined) {
+      const p = THREE.MathUtils.clamp(this.blastedProgress, 0, 1);
+      if (p < 0.42) {
+        // Phase 1: Airborne backwards tumble — feet kicking skyward, wings flailing, beak open.
+        const u = p / 0.42;
+        const arc = Math.sin(u * Math.PI);
+        model.position.set(0, arc * 0.64, 0);
+        model.rotation.set(0.35 + arc * 1.15, 0, Math.sin(t * 24) * 0.36);
+        const kick = Math.sin(t * 28) * 0.85;
+        this.rotateBoneArmatureSpace("left_leg", 0.55 + kick, 0, -0.22);
+        this.rotateBoneArmatureSpace("right_leg", 0.55 - kick, 0, 0.22);
+        this.rotateBoneArmatureSpace("left_foot", -0.45 + kick * 0.4, 0, 0);
+        this.rotateBoneArmatureSpace("right_foot", -0.45 - kick * 0.4, 0, 0);
+        for (let i = 0; i < NECK_CHAIN.length; i += 1) {
+          this.rotateBoneArmatureSpace(NECK_CHAIN[i], 0.14, Math.sin(t * 18 + i * 0.4) * 0.12, Math.cos(t * 20) * 0.08);
+        }
+        this.rotateBoneArmatureSpace("lower_bill", -0.42, 0, 0);
+      } else if (p < 0.74) {
+        // Phase 2: Belly/tail skid across the paving with legs sticking out forward.
+        const u = (p - 0.42) / 0.32;
+        const settle = 1 - u * 0.35;
+        model.position.set(0, 0.05 * settle, 0);
+        model.rotation.set(0.74 * settle, 0, Math.sin(t * 18) * 0.14 * settle);
+        const wiggle = Math.sin(t * 22) * 0.35;
+        this.rotateBoneArmatureSpace("left_leg", 0.85 + wiggle, 0, -0.28);
+        this.rotateBoneArmatureSpace("right_leg", 0.85 - wiggle, 0, 0.28);
+        for (let i = 0; i < NECK_CHAIN.length; i += 1) {
+          this.rotateBoneArmatureSpace(NECK_CHAIN[i], -0.05, Math.sin(t * 14 + i * 0.5) * 0.14, 0);
+        }
+        this.rotateBoneArmatureSpace("lower_bill", -0.22 * settle, 0, 0);
+      } else {
+        // Phase 3: Scramble back upright + comical wet-feather shimmy shake.
+        const u = (p - 0.74) / 0.26;
+        const easeUp = 1 - (1 - u) * (1 - u);
+        const shakeEnv = Math.sin(u * Math.PI);
+        const shake = Math.sin(t * 44) * 0.26 * shakeEnv;
+        model.position.set(0, 0.03 * (1 - easeUp), 0);
+        model.rotation.set(0.48 * (1 - easeUp), 0, shake);
+        for (let i = 0; i < NECK_CHAIN.length; i += 1) {
+          this.rotateBoneArmatureSpace(NECK_CHAIN[i], 0, Math.sin(t * 44 - i * 0.45) * 0.18 * shakeEnv, -shake * 0.35);
+        }
+        this.rotateBone("tail", 0, 0, Math.sin(t * 48) * 0.35 * shakeEnv);
+      }
+      return;
+    }
+
+    if (this.tugging) {
+      // Unique straining tug animation: planted feet, leaning back, rhythmic heave + head worry-shake.
+      const intensity = 0.45 + this.tugProgress * 0.55;
+      const heave = (Math.sin(t * (11.5 + this.tugProgress * 5)) * 0.5 + 0.5) ** 2;
+      const worry = Math.sin(t * (24 + this.tugProgress * 8)) * 0.18 * intensity;
+      const leanBack = 0.24 + heave * 0.18 * intensity + this.tugProgress * 0.14;
+      model.position.set(0, -0.04 * heave, 0.08 + heave * 0.09 * intensity);
+      model.rotation.set(leanBack, worry * 0.25, worry * 0.35);
+      // Brace feet forward against the ground.
+      this.rotateBoneArmatureSpace("left_leg", 0.28 + heave * 0.12, 0, -0.14);
+      this.rotateBoneArmatureSpace("right_leg", 0.28 + heave * 0.12, 0, 0.14);
+      // Stretch neck taut forward toward the loose bar while worrying it side-to-side.
+      const neckReach = [-0.26, -0.22, -0.14, -0.04, 0.08, 0.16, 0.24];
+      for (let i = 0; i < NECK_CHAIN.length; i += 1) {
+        this.rotateBoneArmatureSpace(
+          NECK_CHAIN[i],
+          neckReach[i] * (0.9 + heave * 0.25),
+          worry * (i >= 4 ? 1.15 : 0.35),
+          -worry * (i >= 4 ? 0.55 : 0.2),
+        );
+      }
+      this.rotateBone("tail", 0, 0, Math.sin(t * 28) * 0.25 * intensity);
+      return;
+    }
+
+    model.position.set(0, 0, 0);
+    model.rotation.set(0, 0, 0);
   }
 }

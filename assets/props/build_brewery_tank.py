@@ -139,9 +139,11 @@ SHELL = [
     (.30, .52), (1.80, 2.34), (1.80, 7.22), (1.739, 7.453), (1.559, 7.670),
     (1.273, 7.856), (.900, 7.999), (.466, 8.089), (.30, 8.110),
 ]
-RAIL_R = 2.45
+RAIL_R = 3.10
 RAIL_OUTER = RAIL_R + .035
 HEIGHT = 8.40
+BALUSTER_COUNT = 32
+GAP_INDEX = 8  # angle = pi/2 -> Blender +Y -> Three.js -Z (north / plaza-facing)
 
 
 def profile_at(z):
@@ -251,14 +253,40 @@ for index in range(4):
     bar(f'Brace {index}b', there + Vector((0, 0, .50)), here + Vector((0, 0, 2.15)), .14, .055, panel, BRACE_MAT)
     bar(f'Tie {index}', here + Vector((0, 0, .42)), there + Vector((0, 0, .42)), .13, .05, panel, BRACE_MAT)
 
-revolve('Rail top', [(RAIL_R - .035, .960), (RAIL_OUTER, .960), (RAIL_OUTER, 1.050),
-                     (RAIL_R - .035, 1.050)], IRON_MAT, 48, closed=True)
-revolve('Rail bottom', [(RAIL_R - .03, .080), (RAIL_R + .03, .080), (RAIL_R + .03, .140),
-                        (RAIL_R - .03, .140)], IRON_MAT, 48, closed=True)
-for index in range(28):
-    angle = 2*math.pi*index/28
-    box(f'Baluster {index}', (RAIL_R*math.cos(angle), RAIL_R*math.sin(angle), .53),
-        (.05, .05, 1.06), IRON_MAT, angle)
+def revolve_arc(name, profile, mat, start_a, end_a, steps=56):
+    """Sweeps a closed cross-section profile along an open circular arc with end caps."""
+    rings = len(profile)
+    verts = [
+        (r * math.cos(start_a + (end_a - start_a) * j / steps),
+         r * math.sin(start_a + (end_a - start_a) * j / steps), z)
+        for j in range(steps + 1) for r, z in profile
+    ]
+    faces = []
+    for j in range(steps):
+        for k in range(rings):
+            nxt = (k + 1) % rings
+            a = j * rings + k
+            b = (j + 1) * rings + k
+            c = (j + 1) * rings + nxt
+            d = j * rings + nxt
+            faces.append((a, b, c, d))
+    faces.append(tuple(reversed(range(rings))))
+    faces.append(tuple(steps * rings + k for k in range(rings)))
+    return mesh(name, verts, faces, mat)
+
+
+revolve('Rail top', [(RAIL_R - .035, 1.360), (RAIL_OUTER, 1.360), (RAIL_OUTER, 1.450),
+                     (RAIL_R - .035, 1.450)], IRON_MAT, 64, closed=True)
+gap_a = 2 * math.pi * GAP_INDEX / BALUSTER_COUNT
+gap_half = (2 * math.pi / BALUSTER_COUNT) * 0.92
+revolve_arc('Rail bottom', [(RAIL_R - .03, .080), (RAIL_R + .03, .080), (RAIL_R + .03, .140),
+                            (RAIL_R - .03, .140)], IRON_MAT, gap_a + gap_half, gap_a + 2 * math.pi - gap_half, 56)
+for index in range(BALUSTER_COUNT):
+    if index == GAP_INDEX:
+        continue
+    angle = 2*math.pi*index/BALUSTER_COUNT
+    box(f'Baluster {index}', (RAIL_R*math.cos(angle), RAIL_R*math.sin(angle), .70),
+        (.05, .05, 1.40), IRON_MAT, angle)
 
 PIPE_A = math.radians(-55)
 tube('Racking arm', [(r*math.cos(PIPE_A), r*math.sin(PIPE_A), z) for r, z in

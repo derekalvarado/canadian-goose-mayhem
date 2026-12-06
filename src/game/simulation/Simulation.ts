@@ -16,11 +16,18 @@ export interface PlayerState {
   readonly heldEntityId?: string;
   /** Hauling something too big to lift (the guitar): head down, backing away from it in slow tugs, no hurrying. */
   readonly dragging: boolean;
+  /** Actively pulling on the fermentation tank's loose fence bar. */
+  readonly tugging: boolean;
+  /** Progress (0..1) of the current fence-bar tug. */
+  readonly tugProgress: number;
+  /** Normalized progress (0..1) while being blasted backwards by the beer spigot and recovering. */
+  readonly blastedProgress?: number;
 }
 export interface GoosePoop { readonly id: string; readonly position: Readonly<Position> }
 export interface PlayerCommand {
   readonly moveX: number; readonly moveZ: number; readonly hurry: boolean; readonly honkPressed: boolean;
-  readonly interactPressed?: boolean; readonly wingsSpread?: boolean; readonly sneaking?: boolean; readonly threatening?: boolean;
+  readonly interactPressed?: boolean; readonly interactHeld?: boolean;
+  readonly wingsSpread?: boolean; readonly sneaking?: boolean; readonly threatening?: boolean;
 }
 export interface CarryableDefinition {
   readonly interactionRange: number; readonly carryHeight: number; readonly carryDistance: number;
@@ -125,6 +132,31 @@ export interface AreaTransitionDefinition {
   readonly targetPosition: Readonly<Position>;
   readonly targetHeading: number;
 }
+export interface BreweryTankDefinition {
+  readonly id: string;
+  readonly barEntityId: string;
+  readonly position: Readonly<Position>;
+  readonly heading: number;
+  readonly barPoint: Readonly<Position>;
+  readonly barBarrierRadius: number;
+  readonly barInteractionRange: number;
+  readonly barDropPosition: Readonly<Position>;
+  readonly spigotPoint: Readonly<Position>;
+  readonly spigotInteractionRange: number;
+  readonly blastDirection: Readonly<{ x: number; z: number }>;
+  readonly tugDurationSeconds: number;
+  readonly beerDurationSeconds: number;
+}
+export interface BreweryTankState {
+  readonly id: string;
+  readonly barDetached: boolean;
+  readonly tugProgress: number;
+  readonly tuggingActorId?: PlayerId;
+  readonly spigotOpened: boolean;
+  readonly beerFlowRemaining: number;
+  readonly beerDuration: number;
+  readonly beerPoolProgress: number;
+}
 export interface WorldSnapshot {
   readonly areaId: string;
   /** Primary player alias retained for existing objectives and presentation. */
@@ -138,6 +170,8 @@ export interface WorldSnapshot {
   readonly musician?: MusicianState;
   /** Co-op shopkeeper and art browsers inside Trimble Court Artisans. */
   readonly galleryPeople?: readonly GalleryPersonState[];
+  /** Dynamic state of the Old Town fermentation tank (loose bar, spigot, beer flow). */
+  readonly breweryTank?: BreweryTankState;
 }
 export type GameplayEvent =
   | { readonly type: "goose-honked"; readonly actorId: PlayerId; readonly position: Readonly<Position> }
@@ -156,6 +190,10 @@ export type GameplayEvent =
   | { readonly type: "drink-spilled"; readonly actorId: string; readonly entityId: string; readonly position: Readonly<Position> }
   | { readonly type: "order-called"; readonly actorId: string; readonly entityId: string; readonly forActorId: string; readonly position: Readonly<Position> }
   | { readonly type: "instrument-twanged"; readonly actorId: PlayerId; readonly entityId: string; readonly position: Readonly<Position> }
+  | { readonly type: "tank-bar-popped"; readonly actorId: PlayerId; readonly tankId: string; readonly barEntityId: string; readonly position: Readonly<Position> }
+  | { readonly type: "tank-bar-reattached"; readonly actorId: string; readonly tankId: string }
+  | { readonly type: "tank-spigot-opened"; readonly actorId: PlayerId; readonly tankId: string; readonly position: Readonly<Position> }
+  | { readonly type: "tank-spigot-reset"; readonly actorId: string; readonly tankId: string; readonly puddleCleared: boolean }
   | { readonly type: "area-transition-requested"; readonly transitionId: string; readonly toAreaId: string; readonly targetPosition: Readonly<Position>; readonly targetHeading: number }
   | { readonly type: "objective-completed"; readonly objectiveId: string };
 export interface WorldRules {
@@ -171,6 +209,7 @@ export interface WorldRules {
   readonly townsfolk?: TownsfolkDefinition;
   readonly musician?: MusicianDefinition;
   readonly gallery?: GalleryCrewDefinition;
+  readonly breweryTank?: BreweryTankDefinition;
   resolveMovement(current: Readonly<Position>, proposed: Readonly<Position>, output: Position): void;
 }
 
@@ -236,6 +275,18 @@ interface MutableSecondPlayer {
   honkQueued: boolean;
   interactionQueued: boolean;
   dragPhase: number;
+  blastedElapsed?: number;
+  blastDirX: number;
+  blastDirZ: number;
+}
+interface MutableBreweryTank {
+  readonly definition: BreweryTankDefinition;
+  barDetached: boolean;
+  tugProgress: number;
+  tuggingActorId?: PlayerId;
+  spigotOpened: boolean;
+  beerFlowRemaining: number;
+  beerPoolProgress: number;
 }
 interface PlayerActorView {
   readonly id: PlayerId;
@@ -255,6 +306,10 @@ const MAX_STEPS_PER_FRAME = 8;
 const SHOO_PUSH_SECONDS = 0.72;
 const SHOO_PUSH_SPEED = 3.25;
 const SHOO_COOLDOWN_SECONDS = 1.2;
+const BEER_BLAST_DURATION = 1.55;
+const BEER_BLAST_MOVE_FRACTION = 0.72;
+const BEER_BLAST_INITIAL_SPEED = 9.4;
+const TANK_TUG_DECAY_SECONDS = 2.4;
 /** A dragging goose moves in tugs: one heave every this many seconds. */
 const DRAG_TUG_SECONDS = 0.85;
 /** The slowest part of a tug, as a fraction of the dragged item's top speed. */
@@ -287,11 +342,13 @@ export class Simulation {
   private readonly town?: Townsfolk;
   private readonly musician?: Musician;
   private readonly gallery?: GalleryCrew;
+  private breweryTank?: MutableBreweryTank;
   private dragPhase = 0;
   private heading = 0; private turnAmount = 0; private wingsSpread = false; private sneaking = false; private threatening = false;
   private accumulator = 0; private honkQueued = false; private interactionQueued = false;
   private tickCount = 0; private idleSeconds = 0; private poopSequence = 0;
   private heldEntityId?: string; private spookedSeconds = 0;
+  private blastedElapsed?: number; private blastDirX = 0; private blastDirZ = -1;
   private secondPlayer?: MutableSecondPlayer;
   private avoidance: readonly AvoidanceObstacle[] = [];
 
@@ -341,6 +398,16 @@ export class Simulation {
       this.musician = new Musician(rules.musician);
     }
     if (rules.gallery) this.gallery = new GalleryCrew(rules.gallery);
+    if (rules.breweryTank) {
+      this.breweryTank = {
+        definition: rules.breweryTank,
+        barDetached: false,
+        tugProgress: 0,
+        spigotOpened: false,
+        beerFlowRemaining: 0,
+        beerPoolProgress: 0,
+      };
+    }
     this.reset();
     if (sessionState) this.restoreSessionState(sessionState);
   }
@@ -352,18 +419,24 @@ export class Simulation {
   }
   get interpolationAlpha(): number { return clamp(this.accumulator / FIXED_STEP, 0, 1); }
   get player(): PlayerState {
+    const tugging = this.breweryTank?.tuggingActorId === "goose";
     return { id: "goose", position: { ...this.position }, velocity: { ...this.velocity }, heading: this.heading,
       speed: Math.hypot(this.velocity.x, this.velocity.z), turnAmount: this.turnAmount,
       wingsSpread: this.wingsSpread, sneaking: this.sneaking, threatening: this.threatening, spooked: this.spookedSeconds > 0,
-      heldEntityId: this.heldEntityId, dragging: this.isDragging(this.heldEntityId) };
+      heldEntityId: this.heldEntityId, dragging: this.isDragging(this.heldEntityId),
+      tugging, tugProgress: tugging ? (this.breweryTank?.tugProgress ?? 0) : 0,
+      blastedProgress: this.blastedElapsed !== undefined ? clamp(this.blastedElapsed / BEER_BLAST_DURATION, 0, 1) : undefined };
   }
   get secondaryPlayer(): PlayerState | undefined {
     const player = this.secondPlayer;
     if (!player) return undefined;
+    const tugging = this.breweryTank?.tuggingActorId === "goose-2";
     return { id: player.id, position: { ...player.position }, velocity: { ...player.velocity }, heading: player.heading,
       speed: Math.hypot(player.velocity.x, player.velocity.z), turnAmount: player.turnAmount,
       wingsSpread: player.wingsSpread, sneaking: player.sneaking, threatening: player.threatening, spooked: false,
-      heldEntityId: player.heldEntityId, dragging: this.isDragging(player.heldEntityId) };
+      heldEntityId: player.heldEntityId, dragging: this.isDragging(player.heldEntityId),
+      tugging, tugProgress: tugging ? (this.breweryTank?.tugProgress ?? 0) : 0,
+      blastedProgress: player.blastedElapsed !== undefined ? clamp(player.blastedElapsed / BEER_BLAST_DURATION, 0, 1) : undefined };
   }
   get players(): readonly PlayerState[] {
     const second = this.secondaryPlayer;
@@ -394,7 +467,17 @@ export class Simulation {
         activity: child.activity, activitySecondsRemaining: child.activitySecondsRemaining })),
       durableFacts: [...this.durableFacts], cafePeople: this.cafe?.snapshot() ?? [],
       townsfolk: this.town?.snapshot() ?? [], dogs: this.town?.dogSnapshot() ?? [], musician: this.musician?.snapshot(),
-      galleryPeople: this.gallery?.snapshot() ?? [] };
+      galleryPeople: this.gallery?.snapshot() ?? [],
+      breweryTank: this.breweryTank ? {
+        id: this.breweryTank.definition.id,
+        barDetached: this.breweryTank.barDetached,
+        tugProgress: this.breweryTank.tugProgress,
+        tuggingActorId: this.breweryTank.tuggingActorId,
+        spigotOpened: this.breweryTank.spigotOpened,
+        beerFlowRemaining: this.breweryTank.beerFlowRemaining,
+        beerDuration: this.breweryTank.definition.beerDurationSeconds,
+        beerPoolProgress: this.breweryTank.beerPoolProgress,
+      } : undefined };
   }
   get objectiveList(): readonly Readonly<{ id: string; description: string; areaId?: string; needsTwoGeese?: boolean; completed: boolean }>[] {
     return this.rules.objectives.map((objective) => ({ id: objective.id, description: objective.description, areaId: objective.areaId,
@@ -436,6 +519,15 @@ export class Simulation {
     if (heldEntityId) return `Drop ${this.entitiesById.get(heldEntityId)?.definition.label ?? "item"}`;
     const actor = playerId === "goose" ? this.position : this.secondPlayer?.position;
     if (!actor) return undefined;
+    if (this.breweryTank) {
+      if (!this.breweryTank.barDetached && distance2d(actor, this.breweryTank.definition.barPoint) <= this.breweryTank.definition.barInteractionRange) {
+        return "Hold to tug loose bar";
+      }
+      if (this.breweryTank.barDetached && !this.breweryTank.spigotOpened
+        && distance2d(actor, this.breweryTank.definition.spigotPoint) <= this.breweryTank.definition.spigotInteractionRange) {
+        return "Open spigot";
+      }
+    }
     const candidate = this.findInteractionCandidate(actor, playerId);
     if (!candidate) return undefined;
     const controller = candidate.definition.controller;
@@ -479,6 +571,8 @@ export class Simulation {
         honkQueued: false,
         interactionQueued: false,
         dragPhase: 0,
+        blastDirX: 0,
+        blastDirZ: -1,
       };
       this.secondPlayer.heldEntityId = [...this.entitiesById.values()].find((entity) => entity.holderId === "goose-2")?.definition.id;
     }
@@ -545,6 +639,16 @@ export class Simulation {
     Object.assign(this.previousPosition, this.position); this.previousHeading = this.heading;
     this.turnAmount = 0; this.wingsSpread = false; this.sneaking = false; this.threatening = false; this.tickCount = 0;
     this.idleSeconds = 0; this.poopSequence = 0; this.heldEntityId = undefined; this.spookedSeconds = 0; this.dragPhase = 0;
+    this.blastedElapsed = undefined;
+    if (this.breweryTank) {
+      this.entitiesById.delete(this.breweryTank.definition.barEntityId);
+      this.breweryTank.barDetached = false;
+      this.breweryTank.tugProgress = 0;
+      this.breweryTank.tuggingActorId = undefined;
+      this.breweryTank.spigotOpened = false;
+      this.breweryTank.beerFlowRemaining = 0;
+      this.breweryTank.beerPoolProgress = 0;
+    }
     if (this.secondPlayer) {
       const player = this.secondPlayer;
       Object.assign(player.position, player.spawn); Object.assign(player.previousPosition, player.spawn);
@@ -552,6 +656,7 @@ export class Simulation {
       player.heading = this.rules.spawnHeading; player.previousHeading = player.heading; player.turnAmount = 0;
       player.wingsSpread = false; player.sneaking = false; player.threatening = false;
       player.heldEntityId = undefined; player.honkQueued = false; player.interactionQueued = false; player.dragPhase = 0;
+      player.blastedElapsed = undefined;
     }
     this.poopRecords.length = 0; this.durableFacts.clear();
     for (const entity of this.entitiesById.values()) {
@@ -583,6 +688,130 @@ export class Simulation {
     this.suspend(); this.objectives.reset(); this.syncOwnedEntities();
   }
 
+  /** Reattaches the fermentation tank's loose fence bar (for future NPCs or resets). */
+  reattachTankFenceBar(actorId = "npc", events?: GameplayEvent[]): boolean {
+    const tank = this.breweryTank;
+    if (!tank || !tank.barDetached) return false;
+    const barEntity = this.entitiesById.get(tank.definition.barEntityId);
+    if (barEntity) {
+      if (barEntity.holderId) this.releaseEntity(barEntity, false);
+      this.entitiesById.delete(tank.definition.barEntityId);
+    }
+    tank.barDetached = false;
+    tank.tugProgress = 0;
+    tank.tuggingActorId = undefined;
+    events?.push({ type: "tank-bar-reattached", actorId, tankId: tank.definition.id });
+    return true;
+  }
+
+  /** Closes and refills the fermentation tank spigot, optionally clearing the beer puddle. */
+  resetTankSpigot(actorId = "npc", events?: GameplayEvent[], options?: Readonly<{ clearPuddle?: boolean }>): boolean {
+    const tank = this.breweryTank;
+    if (!tank) return false;
+    const clearPuddle = options?.clearPuddle !== false;
+    tank.spigotOpened = false;
+    tank.beerFlowRemaining = 0;
+    if (clearPuddle) tank.beerPoolProgress = 0;
+    events?.push({ type: "tank-spigot-reset", actorId, tankId: tank.definition.id, puddleCleared: clearPuddle });
+    return true;
+  }
+
+  /** Restores the fermentation tank (reattaches fence bar, resets spigot, clears beer puddle). */
+  resetBreweryTank(actorId = "npc", events?: GameplayEvent[]): boolean {
+    if (!this.breweryTank) return false;
+    const barChanged = this.reattachTankFenceBar(actorId, events);
+    const spigotChanged = this.resetTankSpigot(actorId, events, { clearPuddle: true });
+    return barChanged || spigotChanged;
+  }
+
+  private resolvePlayerMovement(current: Readonly<Position>, proposed: Readonly<Position>, output: Position): Position {
+    const tank = this.breweryTank;
+    if (!tank || tank.barDetached) {
+      this.rules.resolveMovement(current, proposed, output);
+      return output;
+    }
+    const { barPoint, barBarrierRadius } = tank.definition;
+    const blocked = (point: Readonly<Position>): boolean => distance2d(point, barPoint) < barBarrierRadius;
+    const candidate = { ...current };
+    for (const [x, z] of [[proposed.x, proposed.z], [proposed.x, current.z], [current.x, proposed.z], [current.x, current.z]] as const) {
+      this.rules.resolveMovement(current, { x, y: current.y, z }, candidate);
+      if (!blocked(candidate)) return Object.assign(output, candidate);
+    }
+    return Object.assign(output, current);
+  }
+
+  private updateBreweryTank(command: PlayerCommand, secondaryCommand: PlayerCommand | undefined, events: GameplayEvent[]): void {
+    const tank = this.breweryTank;
+    if (!tank) return;
+    if (!tank.barDetached) {
+      const canTug = (playerId: PlayerId, cmd: PlayerCommand | undefined): boolean => {
+        if (!cmd?.interactHeld) return false;
+        const pos = playerId === "goose" ? this.position : this.secondPlayer?.position;
+        const heldId = playerId === "goose" ? this.heldEntityId : this.secondPlayer?.heldEntityId;
+        const blasted = playerId === "goose" ? this.blastedElapsed !== undefined : this.secondPlayer?.blastedElapsed !== undefined;
+        const spooked = playerId === "goose" ? this.spookedSeconds > 0 : false;
+        return Boolean(pos && !heldId && !blasted && !spooked
+          && distance2d(pos, tank.definition.barPoint) <= tank.definition.barInteractionRange);
+      };
+      const tugger: PlayerId | undefined = canTug("goose", command)
+        ? "goose"
+        : (canTug("goose-2", secondaryCommand) ? "goose-2" : undefined);
+      tank.tuggingActorId = tugger;
+      if (tugger) {
+        const pos = tugger === "goose" ? this.position : this.secondPlayer!.position;
+        const headingToBar = Math.atan2(-(tank.definition.barPoint.x - pos.x), -(tank.definition.barPoint.z - pos.z));
+        if (tugger === "goose") {
+          this.heading = headingToBar;
+          Object.assign(this.velocity, { x: 0, y: 0, z: 0 });
+        } else if (this.secondPlayer) {
+          this.secondPlayer.heading = headingToBar;
+          Object.assign(this.secondPlayer.velocity, { x: 0, y: 0, z: 0 });
+        }
+        tank.tugProgress = Math.min(1, tank.tugProgress + FIXED_STEP / tank.definition.tugDurationSeconds);
+        if (tank.tugProgress >= 1) {
+          tank.barDetached = true;
+          tank.tuggingActorId = undefined;
+          const barDef: WorldEntityDefinition = {
+            id: tank.definition.barEntityId,
+            label: "Loose fence bar",
+            assetId: "oldtown.tank-fence-bar",
+            position: { ...tank.definition.barDropPosition },
+            heading: tank.definition.heading + 0.38,
+            homeAreaId: this.rules.areaId,
+            carryable: { interactionRange: 1.15, carryHeight: 0.62, carryDistance: 0.56 },
+          };
+          this.entitiesById.set(barDef.id, {
+            definition: barDef,
+            position: { ...barDef.position },
+            heading: barDef.heading ?? 0,
+            serviceCount: 0,
+          });
+          if (tugger === "goose") {
+            const awayX = this.position.x - tank.definition.barPoint.x;
+            const awayZ = this.position.z - tank.definition.barPoint.z;
+            const awayLen = Math.hypot(awayX, awayZ) || 1;
+            this.pushDirection.x = awayX / awayLen;
+            this.pushDirection.z = awayZ / awayLen;
+            this.spookedSeconds = 0.24;
+          }
+          events.push({
+            type: "tank-bar-popped",
+            actorId: tugger,
+            tankId: tank.definition.id,
+            barEntityId: barDef.id,
+            position: { ...tank.definition.barDropPosition },
+          });
+        }
+      } else if (tank.tugProgress > 0) {
+        tank.tugProgress = Math.max(0, tank.tugProgress - FIXED_STEP / TANK_TUG_DECAY_SECONDS);
+      }
+    }
+    if (tank.beerFlowRemaining > 0) {
+      tank.beerFlowRemaining = Math.max(0, tank.beerFlowRemaining - FIXED_STEP);
+      tank.beerPoolProgress = clamp(1 - tank.beerFlowRemaining / tank.definition.beerDurationSeconds, 0, 1);
+    }
+  }
+
   private step(command: PlayerCommand, events: GameplayEvent[], secondaryCommand?: PlayerCommand): void {
     Object.assign(this.previousPosition, this.position); this.previousHeading = this.heading;
     if (this.secondPlayer) {
@@ -593,32 +822,56 @@ export class Simulation {
     const interacted = this.interactionQueued;
     if (interacted) { this.resolveInteraction(events, "goose"); this.interactionQueued = false; }
     if (this.secondPlayer?.interactionQueued) { this.resolveInteraction(events, "goose-2"); this.secondPlayer.interactionQueued = false; }
+    this.updateBreweryTank(command, secondaryCommand, events);
+    const tuggingPrimary = this.breweryTank?.tuggingActorId === "goose";
     const requestedX = Number.isFinite(command.moveX) ? command.moveX : 0;
     const requestedZ = Number.isFinite(command.moveZ) ? command.moveZ : 0;
     const length = Math.hypot(requestedX, requestedZ); const scale = 1 / Math.max(1, length);
-    const acceptingMovement = this.spookedSeconds <= 0;
-    const hasInput = acceptingMovement && length * length > 0.001;
-    const heldMaxSpeed = this.heldEntityId ? this.entitiesById.get(this.heldEntityId)?.definition.carryable?.maxCarrySpeed : undefined;
-    this.dragPhase = this.isDragging(this.heldEntityId) && hasInput ? (this.dragPhase + FIXED_STEP / DRAG_TUG_SECONDS) % 1 : 0;
-    const speed = Math.min(command.hurry ? HURRY_SPEED : WALK_SPEED, heldMaxSpeed ?? Infinity) * this.tugFactor(this.heldEntityId, this.dragPhase);
-    const smoothing = 1 - Math.exp(-(hasInput ? 11 : 16) * FIXED_STEP);
-    this.velocity.x += ((hasInput ? requestedX * scale * speed : 0) - this.velocity.x) * smoothing;
-    this.velocity.z += ((hasInput ? requestedZ * scale * speed : 0) - this.velocity.z) * smoothing;
-    const pushScale = this.spookedSeconds > 0 ? SHOO_PUSH_SPEED * (this.spookedSeconds / SHOO_PUSH_SECONDS) : 0;
-    const proposed = { x: this.position.x + (this.velocity.x + this.pushDirection.x * pushScale) * FIXED_STEP,
-      y: this.position.y, z: this.position.z + (this.velocity.z + this.pushDirection.z * pushScale) * FIXED_STEP };
-    const resolved = { ...this.position }; this.rules.resolveMovement(this.position, proposed, resolved);
-    if (Math.abs(resolved.x - proposed.x) > 0.001) this.velocity.x *= 0.12;
-    if (Math.abs(resolved.z - proposed.z) > 0.001) this.velocity.z *= 0.12;
-    Object.assign(this.position, resolved); this.spookedSeconds = Math.max(0, this.spookedSeconds - FIXED_STEP);
-    this.turnAmount = 0;
-    if (Math.hypot(this.velocity.x, this.velocity.z) > 0.08 && this.spookedSeconds <= 0) {
-      // Dragging, the goose backs away facing what it pulls; otherwise it faces where it goes.
-      const target = this.isDragging(this.heldEntityId) ? Math.atan2(this.velocity.x, this.velocity.z) : Math.atan2(-this.velocity.x, -this.velocity.z);
-      const difference = Math.atan2(Math.sin(target - this.heading), Math.cos(target - this.heading));
-      const previous = this.heading; this.heading += difference * Math.min(1, FIXED_STEP * 10.5);
-      const angularVelocity = (this.heading - previous) / FIXED_STEP;
-      this.turnAmount = clamp(difference * 1.8, -1, 1) + clamp(angularVelocity * 0.02, -0.25, 0.25);
+    let hasInput = false;
+    if (this.blastedElapsed !== undefined) {
+      this.blastedElapsed += FIXED_STEP;
+      const progress = this.blastedElapsed / BEER_BLAST_DURATION;
+      if (progress < BEER_BLAST_MOVE_FRACTION) {
+        const moveRatio = 1 - progress / BEER_BLAST_MOVE_FRACTION;
+        const blastSpeed = BEER_BLAST_INITIAL_SPEED * moveRatio * moveRatio;
+        this.velocity.x = this.blastDirX * blastSpeed;
+        this.velocity.z = this.blastDirZ * blastSpeed;
+        const proposed = { x: this.position.x + this.velocity.x * FIXED_STEP, y: this.position.y, z: this.position.z + this.velocity.z * FIXED_STEP };
+        const resolved = { ...this.position };
+        this.resolvePlayerMovement(this.position, proposed, resolved);
+        Object.assign(this.position, resolved);
+      } else {
+        Object.assign(this.velocity, { x: 0, y: 0, z: 0 });
+      }
+      this.turnAmount = 0;
+      if (this.blastedElapsed >= BEER_BLAST_DURATION) this.blastedElapsed = undefined;
+    } else if (!tuggingPrimary) {
+      const acceptingMovement = this.spookedSeconds <= 0;
+      hasInput = acceptingMovement && length * length > 0.001;
+      const heldMaxSpeed = this.heldEntityId ? this.entitiesById.get(this.heldEntityId)?.definition.carryable?.maxCarrySpeed : undefined;
+      this.dragPhase = this.isDragging(this.heldEntityId) && hasInput ? (this.dragPhase + FIXED_STEP / DRAG_TUG_SECONDS) % 1 : 0;
+      const speed = Math.min(command.hurry ? HURRY_SPEED : WALK_SPEED, heldMaxSpeed ?? Infinity) * this.tugFactor(this.heldEntityId, this.dragPhase);
+      const smoothing = 1 - Math.exp(-(hasInput ? 11 : 16) * FIXED_STEP);
+      this.velocity.x += ((hasInput ? requestedX * scale * speed : 0) - this.velocity.x) * smoothing;
+      this.velocity.z += ((hasInput ? requestedZ * scale * speed : 0) - this.velocity.z) * smoothing;
+      const pushScale = this.spookedSeconds > 0 ? SHOO_PUSH_SPEED * (this.spookedSeconds / SHOO_PUSH_SECONDS) : 0;
+      const proposed = { x: this.position.x + (this.velocity.x + this.pushDirection.x * pushScale) * FIXED_STEP,
+        y: this.position.y, z: this.position.z + (this.velocity.z + this.pushDirection.z * pushScale) * FIXED_STEP };
+      const resolved = { ...this.position }; this.resolvePlayerMovement(this.position, proposed, resolved);
+      if (Math.abs(resolved.x - proposed.x) > 0.001) this.velocity.x *= 0.12;
+      if (Math.abs(resolved.z - proposed.z) > 0.001) this.velocity.z *= 0.12;
+      Object.assign(this.position, resolved); this.spookedSeconds = Math.max(0, this.spookedSeconds - FIXED_STEP);
+      this.turnAmount = 0;
+      if (Math.hypot(this.velocity.x, this.velocity.z) > 0.08 && this.spookedSeconds <= 0) {
+        // Dragging, the goose backs away facing what it pulls; otherwise it faces where it goes.
+        const target = this.isDragging(this.heldEntityId) ? Math.atan2(this.velocity.x, this.velocity.z) : Math.atan2(-this.velocity.x, -this.velocity.z);
+        const difference = Math.atan2(Math.sin(target - this.heading), Math.cos(target - this.heading));
+        const previous = this.heading; this.heading += difference * Math.min(1, FIXED_STEP * 10.5);
+        const angularVelocity = (this.heading - previous) / FIXED_STEP;
+        this.turnAmount = clamp(difference * 1.8, -1, 1) + clamp(angularVelocity * 0.02, -0.25, 0.25);
+      }
+    } else {
+      this.turnAmount = 0;
     }
     this.moveSecondPlayer(secondaryCommand);
     this.syncOwnedEntities();
@@ -656,7 +909,7 @@ export class Simulation {
         && (this.janitor?.activity === "guarding" || this.janitor?.activity === "shooing");
       if (!guarded && distance2d(this.position, zone.position) <= zone.radius) this.durableFacts.add(zone.factId);
     }
-    if (hasInput || honked || interacted || this.wingsSpread || this.sneaking || this.threatening || this.spookedSeconds > 0) this.idleSeconds = 0;
+    if (hasInput || honked || interacted || tuggingPrimary || this.blastedElapsed !== undefined || this.wingsSpread || this.sneaking || this.threatening || this.spookedSeconds > 0) this.idleSeconds = 0;
     else { this.idleSeconds += FIXED_STEP; if (this.idleSeconds + 1e-10 >= GOOSE_POOP_IDLE_SECONDS) this.leavePoop(events); }
     this.tickCount += 1;
     for (const objectiveId of this.objectives.evaluate(this.world)) events.push({ type: "objective-completed", objectiveId });
@@ -674,6 +927,29 @@ export class Simulation {
   private moveSecondPlayer(command?: PlayerCommand): void {
     const player = this.secondPlayer;
     if (!player) return;
+    if (player.blastedElapsed !== undefined) {
+      player.blastedElapsed += FIXED_STEP;
+      const progress = player.blastedElapsed / BEER_BLAST_DURATION;
+      if (progress < BEER_BLAST_MOVE_FRACTION) {
+        const moveRatio = 1 - progress / BEER_BLAST_MOVE_FRACTION;
+        const blastSpeed = BEER_BLAST_INITIAL_SPEED * moveRatio * moveRatio;
+        player.velocity.x = player.blastDirX * blastSpeed;
+        player.velocity.z = player.blastDirZ * blastSpeed;
+        const proposed = { x: player.position.x + player.velocity.x * FIXED_STEP, y: player.position.y, z: player.position.z + player.velocity.z * FIXED_STEP };
+        const resolved = { ...player.position };
+        this.resolvePlayerMovement(player.position, proposed, resolved);
+        Object.assign(player.position, resolved);
+      } else {
+        Object.assign(player.velocity, { x: 0, y: 0, z: 0 });
+      }
+      player.turnAmount = 0;
+      if (player.blastedElapsed >= BEER_BLAST_DURATION) player.blastedElapsed = undefined;
+      return;
+    }
+    if (this.breweryTank?.tuggingActorId === "goose-2") {
+      player.turnAmount = 0;
+      return;
+    }
     if (!command) {
       player.wingsSpread = false; player.sneaking = false; player.threatening = false; player.turnAmount = 0;
       Object.assign(player.velocity, { x: 0, y: 0, z: 0 });
@@ -695,7 +971,7 @@ export class Simulation {
     const proposed = { x: player.position.x + player.velocity.x * FIXED_STEP, y: player.position.y,
       z: player.position.z + player.velocity.z * FIXED_STEP };
     const resolved = { ...player.position };
-    this.rules.resolveMovement(player.position, proposed, resolved);
+    this.resolvePlayerMovement(player.position, proposed, resolved);
     if (Math.abs(resolved.x - proposed.x) > 0.001) player.velocity.x *= 0.12;
     if (Math.abs(resolved.z - proposed.z) > 0.001) player.velocity.z *= 0.12;
     Object.assign(player.position, resolved);
@@ -871,6 +1147,26 @@ export class Simulation {
     const heldEntityId = playerId === "goose" ? this.heldEntityId : this.secondPlayer?.heldEntityId;
     if (!actor) return;
     if (heldEntityId) { this.dropHeldEntity(events, playerId); return; }
+    if (this.breweryTank && this.breweryTank.barDetached && !this.breweryTank.spigotOpened
+      && distance2d(actor, this.breweryTank.definition.spigotPoint) <= this.breweryTank.definition.spigotInteractionRange) {
+      const tank = this.breweryTank;
+      tank.spigotOpened = true;
+      tank.beerFlowRemaining = tank.definition.beerDurationSeconds;
+      const facingSpigot = Math.atan2(-(tank.definition.spigotPoint.x - actor.x), -(tank.definition.spigotPoint.z - actor.z));
+      if (playerId === "goose") {
+        this.heading = facingSpigot;
+        this.blastedElapsed = 0;
+        this.blastDirX = tank.definition.blastDirection.x;
+        this.blastDirZ = tank.definition.blastDirection.z;
+      } else if (this.secondPlayer) {
+        this.secondPlayer.heading = facingSpigot;
+        this.secondPlayer.blastedElapsed = 0;
+        this.secondPlayer.blastDirX = tank.definition.blastDirection.x;
+        this.secondPlayer.blastDirZ = tank.definition.blastDirection.z;
+      }
+      events.push({ type: "tank-spigot-opened", actorId: playerId, tankId: tank.definition.id, position: { ...tank.definition.spigotPoint } });
+      return;
+    }
     const candidate = this.findInteractionCandidate(actor, playerId); if (!candidate) return;
     const controller = candidate.definition.controller;
     if (controller) {

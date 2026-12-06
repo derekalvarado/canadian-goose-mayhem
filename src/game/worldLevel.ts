@@ -3,7 +3,7 @@ import { CENTRAL_PLAZA_AREA_ID, COFFEE_SHOP_AREA_ID, isWorldChunkPlayable, TRIMB
 import { SPLASH_KID_FLEE_SPEED, SPLASH_KID_PLAY_SPEEDS, splashKidVariantOf } from "./splashKidTuning.ts";
 import { BAKER_TUNING, BARISTA_TUNING, cafeVariantOf, CUSTOMER_SHARED_TUNING, CUSTOMER_TUNING } from "./cafeTuning.ts";
 import { ENTER_SHOP_FACT_ID, ENTER_SHOP_OBJECTIVE_ID, VILLAGE_TASKS } from "./challenges.ts";
-import type { AreaTransitionDefinition, PlacementSurface, Position, WorldEntityDefinition, WorldRules } from "./simulation/Simulation.ts";
+import type { AreaTransitionDefinition, BreweryTankDefinition, PlacementSurface, Position, WorldEntityDefinition, WorldRules } from "./simulation/Simulation.ts";
 import type { BaristaDefinition, CafeCrewDefinition, CafeRoutes, CustomerDefinition, PatronDefinition, PatronService, WorkerDefinition, WorkerStation, WorkerTask } from "./simulation/cafeCrew.ts";
 import type { BrowserDefinition, GalleryCrewDefinition, GalleryPedestalSpot, ShopkeeperDefinition } from "./simulation/galleryCrew.ts";
 import type { DogDefinition, TownGraph, TownSeat, TownsfolkDefinition, TownspersonDefinition, TownSpot } from "./simulation/townsfolk.ts";
@@ -227,6 +227,31 @@ export function createCentralPlazaRules(area: WorldArea, transitions: readonly W
   const objectiveZones = entranceInstance ? [{ id: entranceInstance.id,
     position: { x: entranceInstance.transform.x, y: entranceInstance.transform.y, z: entranceInstance.transform.z },
     radius: 0.72, factId: ENTER_SHOP_FACT_ID, guardedBy: janitorInstance?.id }] : [];
+  const breweryTankInstance = area.instances.find((item) => item.assetId === "oldtown.brewery-tank");
+  const breweryTank: BreweryTankDefinition | undefined = breweryTankInstance ? (() => {
+    const barPoint = worldPoint(breweryTankInstance, 0, -3.1);
+    const barDropPosition = worldPoint(breweryTankInstance, 0.85, -3.75);
+    const spigotPoint = worldPoint(breweryTankInstance, 0, -1.55);
+    const blastEnd = worldPoint(breweryTankInstance, 0, -2.55);
+    const dx = blastEnd.x - spigotPoint.x;
+    const dz = blastEnd.z - spigotPoint.z;
+    const len = Math.hypot(dx, dz) || 1;
+    return {
+      id: breweryTankInstance.id,
+      barEntityId: `${breweryTankInstance.id}.loose-bar`,
+      position: { ...breweryTankInstance.transform },
+      heading: breweryTankInstance.transform.rotationY,
+      barPoint,
+      barBarrierRadius: 0.62,
+      barInteractionRange: 1.25,
+      barDropPosition,
+      spigotPoint,
+      spigotInteractionRange: 1.35,
+      blastDirection: { x: dx / len, z: dz / len },
+      tugDurationSeconds: 3.0,
+      beerDurationSeconds: 10.0,
+    };
+  })() : undefined;
   return {
     areaId: area.id,
     spawn: customSpawn ? customSpawn.spawn : { x: entrance.x, y: getWorldGroundHeight(area, entrance.x, entrance.z)!, z: entrance.z },
@@ -236,6 +261,7 @@ export function createCentralPlazaRules(area: WorldArea, transitions: readonly W
     resolveMovement: (current, proposed, output) => { resolveWorldAreaMovement(area, current, proposed, output); },
     entities, janitor, splashKids, objectiveZones, surfaces, townsfolk: createPlazaTownsfolk(area, splashPad, entranceInstance, walk),
     musician: createPlazaMusician(area, entities, walk),
+    breweryTank,
     objectives: VILLAGE_TASKS,
     transitions: createAreaTransitions(area, transitions),
   };

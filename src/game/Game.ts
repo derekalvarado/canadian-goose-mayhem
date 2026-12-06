@@ -87,7 +87,7 @@ function requireElement<T extends HTMLElement>(selector: string): T {
 }
 
 function idleInputFrame(): InputFrame {
-  return { move: new THREE.Vector2(), hurry: false, honkPressed: false, interactPressed: false,
+  return { move: new THREE.Vector2(), hurry: false, honkPressed: false, interactPressed: false, interactHeld: false,
     wingsSpread: false, sneaking: false, threatening: false, device: "gamepad" };
 }
 
@@ -360,7 +360,7 @@ export class Game {
       return;
     }
     if (delta > 0) {
-      if (frame.move.lengthSq() > 0.001 || frame.hurry || frame.interactPressed || frame.wingsSpread || frame.sneaking || frame.threatening) {
+      if (frame.move.lengthSq() > 0.001 || frame.hurry || frame.interactPressed || frame.interactHeld || frame.wingsSpread || frame.sneaking || frame.threatening) {
         this.lastInputTime = performance.now();
         this.controlsCard.classList.remove("controls-card--quiet");
       }
@@ -392,6 +392,11 @@ export class Game {
         if (event.type === "device-state-changed" && event.active && this.simulation.world.entities.find((entity) => entity.id === event.targetId)?.tags.includes("masterpiece")) this.audio.playMasterpieceCrash();
         if (event.type === "order-called") this.audio.playOrderCalled();
         if (event.type === "instrument-twanged") this.audio.playTwang();
+        if (event.type === "tank-bar-popped") this.audio.playTankBarPop();
+        if (event.type === "tank-spigot-opened") {
+          (event.actorId === "goose-2" ? this.goose2 : this.goose).honk();
+          void this.audio.playHonk();
+        }
         if (event.type === "dog-barked") {
           const away = Math.hypot(event.position.x - this.simulation.player.position.x, event.position.z - this.simulation.player.position.z);
           this.audio.playDogBark(Math.max(0.25, 1 - away / 14));
@@ -414,11 +419,15 @@ export class Game {
       player.wingsSpread || player.threatening,
       player.sneaking || player.threatening || player.dragging,
       player.dragging,
+      player.tugging,
+      player.tugProgress,
+      player.blastedProgress,
     );
     const secondPlayer = this.simulation.secondaryPlayer;
     if (secondPlayer) {
       this.goose2.update(delta, this.simulation.elapsed, secondPlayer.speed / HURRY_SPEED, secondPlayer.turnAmount,
-        secondPlayer.wingsSpread || secondPlayer.threatening, secondPlayer.sneaking || secondPlayer.threatening || secondPlayer.dragging, secondPlayer.dragging);
+        secondPlayer.wingsSpread || secondPlayer.threatening, secondPlayer.sneaking || secondPlayer.threatening || secondPlayer.dragging, secondPlayer.dragging,
+        secondPlayer.tugging, secondPlayer.tugProgress, secondPlayer.blastedProgress);
     }
     if (this.goose.stepped) void this.audio.playFootstep();
     if (this.goose2.visible && this.goose2.stepped) void this.audio.playFootstep();
@@ -447,6 +456,16 @@ export class Game {
       // Louder on each tug, when the guitar is moving fastest.
       .map((player) => Math.max(0, 1 - away(player.position) / 18) * Math.min(1, player.speed / 1.6));
     this.audio.setScrape(scraping.length > 0 ? Math.max(...scraping) : 0);
+    const tank = world.breweryTank;
+    if (tank?.tuggingActorId) this.audio.pulseTankTug(tank.tugProgress);
+    if (tank && tank.beerFlowRemaining > 0) {
+      const tankWrapper = this.world.instances.get(tank.id);
+      const distance = tankWrapper ? away(tankWrapper.position) : 0;
+      const pressure = Math.min(1, tank.beerFlowRemaining / 1.5);
+      this.audio.setBeerSpray(Math.max(0, 1 - distance / 24) * (0.35 + 0.65 * pressure));
+    } else {
+      this.audio.setBeerSpray(0);
+    }
   }
 
   private commandForFrame(frame: InputFrame, headingLock: ControlHeadingLock, output: THREE.Vector3, delta: number): PlayerCommand {
@@ -462,7 +481,7 @@ export class Game {
     );
     if (output.lengthSq() > 1) output.normalize();
     return { moveX: output.x, moveZ: output.z, hurry: frame.hurry, honkPressed: frame.honkPressed,
-      interactPressed: frame.interactPressed, wingsSpread: frame.wingsSpread, sneaking: frame.sneaking,
+      interactPressed: frame.interactPressed, interactHeld: frame.interactHeld, wingsSpread: frame.wingsSpread, sneaking: frame.sneaking,
       threatening: frame.threatening };
   }
 
@@ -771,7 +790,7 @@ export class Game {
     this.transitionCurtain.classList.remove("area-transition-curtain--revealing");
     this.transitionCurtain.classList.add("area-transition-curtain--covered");
     this.audio.setCafeMusic(false);
-    this.audio.setStreetMusic(0); this.audio.setScrape(0);
+    this.audio.setStreetMusic(0); this.audio.setScrape(0); this.audio.setBeerSpray(0);
     window.setTimeout(() => {
       if (this.disposed) return;
       const sessionState = this.simulation.sessionState;
@@ -1138,6 +1157,7 @@ export class Game {
         onMove: ({ moveX, moveY, hurry }) => this.input.setTouchMovement(moveX, moveY, hurry),
         onHonk: () => this.input.queueTouchHonk(),
         onInteract: () => this.input.queueTouchInteraction(),
+        onInteractHeld: (held) => this.input.setTouchInteractHeld(held),
         onWings: () => this.input.toggleTouchPose("wings"),
         onSneak: () => this.input.toggleTouchPose("sneak"),
         onThreatening: (held) => this.input.setTouchThreatening(held),
@@ -1290,7 +1310,7 @@ export class Game {
     window.clearTimeout(this.taskStripTimer);
     if (!this.progressCleared && !this.editorMode && !this.overviewMode && this.onlineRole !== "guest") saveProgress(this.simulation.sessionState);
     this.audio.setCafeMusic(false);
-    this.audio.setStreetMusic(0); this.audio.setScrape(0);
+    this.audio.setStreetMusic(0); this.audio.setScrape(0); this.audio.setBeerSpray(0);
     this.renderer.setAnimationLoop(null);
     window.removeEventListener("resize", this.resize);
     window.visualViewport?.removeEventListener("resize", this.resize);

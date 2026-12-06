@@ -261,7 +261,16 @@ export const WORLD_ASSETS: readonly WorldAssetDefinition[] = [
     { shape: "box", x: -6.75, z: -7.45, halfWidth: 1.75, halfDepth: 3 },
   ] },
   { assetId: "oldtown.stage", label: "Old Town performance stage", category: "landmark", halfWidth: 7, halfDepth: 3.65, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 6.3, halfDepth: 2.7 }], occludesCamera: true },
-  { assetId: "oldtown.brewery-tank", label: "Brewery fermentation tank", category: "landmark", halfWidth: 2.5, halfDepth: 2.5, colliders: [{ shape: "circle", x: 0, z: 0, radius: 2.5 }], occludesCamera: true, blocksSight: true },
+  { assetId: "oldtown.brewery-tank", label: "Brewery fermentation tank", category: "landmark", halfWidth: 3.2, halfDepth: 3.2, colliders: [
+    // Tank base and legs inside the safety fence.
+    { shape: "circle", x: 0, z: 0, radius: 1.42 },
+    // 31 of 32 perimeter fence balusters around r = 3.10 m, leaving the north gap (-Z) open for the loose bar.
+    ...Array.from({ length: 32 }, (_, index) => index).filter((index) => index !== 8).map((index) => {
+      const angle = (Math.PI * 2 * index) / 32;
+      return { shape: "circle" as const, x: Math.cos(angle) * 3.1, z: -Math.sin(angle) * 3.1, radius: 0.12 };
+    }),
+  ], occludesCamera: true, blocksSight: true, sightBlockers: [{ shape: "circle", x: 0, z: 0, radius: 1.85 }] },
+  { assetId: "oldtown.tank-fence-bar", label: "Loose fence bar", category: "prop", halfWidth: 0.16, halfDepth: 0.72, colliders: [], occludesCamera: false, warnForOverlap: false, carryable: { interactionRange: 1.15, carryHeight: 0.62, carryDistance: 0.56 } },
   { assetId: "oldtown.bench", label: "Old Town bench", category: "furniture", halfWidth: 1.125, halfDepth: 0.35, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 1.125, halfDepth: 0.35 }], occludesCamera: false },
   { assetId: "oldtown.flower-bed", label: "Stone-edged flower bed", category: "planting", halfWidth: 2.375, halfDepth: 0.925, colliders: [{ shape: "box", x: 0, z: 0, halfWidth: 2.375, halfDepth: 0.925 }], occludesCamera: false },
   { assetId: "oldtown.pointed-planter", label: "Pointed plaza planter", category: "planting", halfWidth: 4.66, halfDepth: 1.58, colliders: [
