@@ -371,6 +371,8 @@ kbd,
 
 .hud-action { position: absolute; z-index: 4; pointer-events: auto; min-height: 36px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgb(15 26 18 / 76%); color: var(--ink); font-size: .72rem; font-weight: 700; cursor: pointer; }
 #settings-button { right: max(24px, env(safe-area-inset-right)); top: max(24px, env(safe-area-inset-top)); }
+#return-edit-button { right: max(112px, calc(env(safe-area-inset-right) + 88px)); top: max(24px, env(safe-area-inset-top)); display: inline-flex; align-items: center; text-decoration: none; }
+#return-edit-button[hidden] { display: none; }
 #fullscreen-button { right: max(24px, env(safe-area-inset-right)); top: max(68px, calc(env(safe-area-inset-top) + 44px)); }
 #install-button { right: max(24px, env(safe-area-inset-right)); top: max(112px, calc(env(safe-area-inset-top) + 88px)); }
 .touch-controls { position: absolute; inset: 0; z-index: 4; pointer-events: none; }

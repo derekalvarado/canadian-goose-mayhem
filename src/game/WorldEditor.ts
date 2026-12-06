@@ -60,7 +60,7 @@ export class WorldEditor {
   private get area(): WorldArea { return getWorldArea(this.world, this.areaId); }
   private buildPanel(): void {
     this.panel.className = "plaza-editor"; this.panel.setAttribute("aria-label", "World editor");
-    const heading = document.createElement("div"); heading.className = "plaza-editor__heading"; heading.innerHTML = "<p>World builder</p><h1>World Editor</h1>"; const play = document.createElement("a"); play.href = window.location.pathname; play.textContent = "Play mode"; play.className = "plaza-editor__play-link"; heading.append(play);
+    const heading = document.createElement("div"); heading.className = "plaza-editor__heading"; heading.innerHTML = "<p>World builder</p><h1>World Editor</h1>"; const play = document.createElement("a"); play.href = `${window.location.pathname}?fromEdit`; play.textContent = "Play mode"; play.className = "plaza-editor__play-link"; heading.append(play);
     const areaLabel = this.label("Area", this.areaSelect); this.areaSelect.addEventListener("change", () => { this.areaId = this.areaSelect.value; this.view.applyArea(this.area); this.selectInstance(this.area.instances[0]?.id); });
     const areaActions = document.createElement("div"); areaActions.className = "plaza-editor__actions";
     areaActions.append(this.button("New area", () => this.createArea()), this.button("Rename", () => this.renameArea()), this.button("Delete", () => this.deleteArea()));

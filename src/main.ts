@@ -94,7 +94,13 @@ if (!canvas || !loadingScreen || !errorPanel || !errorDetail || !retryButton) {
 }
 
 try {
-  if (new URLSearchParams(location.search).has("animation")) {
+  const params = new URLSearchParams(location.search);
+  const returnEditButton = document.querySelector<HTMLAnchorElement>("#return-edit-button");
+  if (returnEditButton && params.has("fromEdit") && !params.has("edit")) {
+    returnEditButton.href = `${location.pathname}?edit`;
+    returnEditButton.hidden = false;
+  }
+  if (params.has("animation")) {
     void import("./game/GoosePreview").then(({ startGoosePreview }) => startGoosePreview(canvas)).catch((error: unknown) => {
       console.error(error);
       loadingScreen.hidden = true;
