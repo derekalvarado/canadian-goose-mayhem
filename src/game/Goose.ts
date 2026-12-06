@@ -10,6 +10,24 @@ const HELD_CLIPS = ["wings_spread", "aggressive"] as const;
 const WING_LOOPS = ["wing_flap", "wing_flutter"] as const;
 type HeldClip = typeof HELD_CLIPS[number];
 
+// Neck & head flexibility recipe (B2: Gentle bird bob from the goose lab).
+const NECK_CHAIN = ["neck_1", "neck_2", "neck_3", "neck_4", "neck_5", "neck_6", "head"] as const;
+const NECK_YAW_WEIGHTS = [0.09, 0.14, 0.16, 0.18, 0.16, 0.13, 0.14] as const;
+const NECK_PITCH_WEIGHTS = [0.08, 0.1, 0.09, 0.08, 0.1, 0.18, 0.37] as const;
+const NECK_LATERAL_ROLL_WEIGHTS = [0.12, 0.12, 0.06, -0.03, -0.09, -0.09, -0.09] as const;
+const NECK_S_CURVE = [-0.65, -0.45, -0.1, 0.25, 0.4, 0.35, 0.2] as const;
+const NECK_SIDE_CRANE = 0.09;
+const NECK_LOW_S_CURVE = 0.18;
+const NECK_HEAD_TILT = 0.07;
+const NECK_WALK_BOB_PITCH = 0.038;
+const NECK_WALK_BOB_LAG = 0.24;
+const NECK_WALK_HEAD_STABILIZE = 1.05;
+const NECK_WALK_SWAY_ROLL = 0.045;
+const NECK_WALK_SWAY_LAG = 0.22;
+const NECK_WALK_MICRO_YAW = 0.014;
+const NECK_ORIGIN_Y = 0.86;
+const NECK_ORIGIN_Z = -0.35;
+
 let sourcePromise: Promise<GLTF> | undefined;
 function loadModel(): Promise<GLTF> {
   sourcePromise ??= new GLTFLoader().loadAsync(MODEL_URL).catch((error: unknown) => {
@@ -33,10 +51,13 @@ export class Goose extends THREE.Group {
   private readonly animation = new GooseAnimationState();
   private readonly bones = new Map<string, THREE.Object3D>();
   private readonly baseRotations = new Map<string, THREE.Quaternion>();
+  private readonly restRotations = new Map<string, THREE.Quaternion>();
+  private readonly restRotationsInv = new Map<string, THREE.Quaternion>();
   private readonly lookTarget = new THREE.Vector3();
   private hasLookTarget = false;
   private readonly localTarget = new THREE.Vector3();
   private readonly secondaryRotation = new THREE.Quaternion();
+  private readonly secondaryBasis = new THREE.Quaternion();
   private readonly secondaryEuler = new THREE.Euler();
 
   constructor(loader?: () => Promise<Pick<GLTF, "scene" | "animations">>) {
@@ -72,10 +93,22 @@ export class Goose extends THREE.Group {
         if (object instanceof THREE.SkinnedMesh) object.frustumCulled = false;
       });
       this.add(model);
+      const armature = model.getObjectByName("canada-goose") ?? model;
       model.traverse((object) => {
         if (!(object instanceof THREE.Bone)) return;
         this.bones.set(object.name, object);
         this.baseRotations.set(object.name, object.quaternion.clone());
+        // Armature-space rest rotation so neck rotations bend cleanly along game axes.
+        const chain: THREE.Object3D[] = [];
+        let cursor: THREE.Object3D | null = object;
+        while (cursor && cursor !== armature) {
+          chain.push(cursor);
+          cursor = cursor.parent;
+        }
+        const rest = new THREE.Quaternion();
+        for (let i = chain.length - 1; i >= 0; i -= 1) rest.multiply(chain[i].quaternion);
+        this.restRotations.set(object.name, rest);
+        this.restRotationsInv.set(object.name, rest.clone().invert());
       });
       this.mixer = new THREE.AnimationMixer(model);
       for (const sourceClip of gltf.animations) {
@@ -166,8 +199,14 @@ export class Goose extends THREE.Group {
       this.updateWorldMatrix(true, false);
       this.localTarget.copy(this.lookTarget);
       this.worldToLocal(this.localTarget);
-      yaw = Math.atan2(-this.localTarget.x, -this.localTarget.z);
-      pitch = Math.atan2(this.localTarget.y - 0.8, Math.hypot(this.localTarget.x, this.localTarget.z));
+      const dx = this.localTarget.x;
+      const dy = this.localTarget.y - NECK_ORIGIN_Y;
+      const dz = this.localTarget.z - NECK_ORIGIN_Z;
+      const rawYaw = Math.atan2(-dx, -dz);
+      if (Math.cos(rawYaw) >= GOOSE_ANIMATION.attentionMinCos) {
+        yaw = rawYaw;
+        pitch = Math.atan2(dy, Math.max(0.25, Math.hypot(dx, dz)));
+      }
     }
     this.animation.update(dt, speedRatio, turnAmount, wingsSpread, sneakPose, yaw, pitch, backward);
     for (const name of ["idle", "walk", "hurry", "sneak"] as GooseLocomotion[]) {
@@ -235,16 +274,71 @@ export class Goose extends THREE.Group {
     bone.quaternion.multiply(this.secondaryRotation);
   }
 
+  private rotateBoneArmatureSpace(name: string, pitchX: number, yawY: number, rollZ: number): void {
+    const bone = this.bones.get(name);
+    const rest = this.restRotations.get(name);
+    const restInv = this.restRotationsInv.get(name);
+    if (!bone || !rest || !restInv) return;
+    this.secondaryEuler.set(pitchX, yawY, rollZ, "YXZ");
+    this.secondaryRotation.setFromEuler(this.secondaryEuler);
+    this.secondaryBasis.copy(restInv).multiply(this.secondaryRotation).multiply(rest);
+    bone.quaternion.multiply(this.secondaryBasis);
+  }
+
   private applySecondaryMotion(): void {
     const state = this.animation;
     const attention = 1 - state.headDown * 0.85;
-    // Upper-neck layering leaves the authored planted feet untouched.
-    for (let index = 3; index <= 6; index += 1) {
-      this.rotateBone(`neck_${index}`, state.lookPitch * attention * 0.13,
-        state.lookYaw * attention * 0.15, -state.turn * state.speed * 0.015);
+    const walkFlex = THREE.MathUtils.smoothstep(state.speed, 0.05, 0.35) * attention;
+    const wave = Math.PI * 2 * state.phase;
+    const neckYaw = state.lookYaw * attention;
+    const neckPitch = state.lookPitch * attention;
+    const headYaw = state.headLookYaw * attention;
+    const headPitch = state.headLookPitch * attention;
+    const absYaw = Math.abs(neckYaw);
+    const sideAmount = THREE.MathUtils.clamp(absYaw / 1.4, 0, 1);
+    const lateralFactor = Math.sign(neckYaw) * Math.sin(Math.min(absYaw, Math.PI * 0.5));
+    const lowAmount = THREE.MathUtils.clamp(-neckPitch / 0.45, 0, 1);
+
+    // Full-length anatomical neck curve + gentle stabilized walking flex; torso stays untouched.
+    for (let i = 0; i < NECK_CHAIN.length; i += 1) {
+      const name = NECK_CHAIN[i];
+      const isUpper = i >= 4;
+      const blendT = i / (NECK_CHAIN.length - 1);
+      const yaw = THREE.MathUtils.lerp(neckYaw, headYaw, blendT * blendT);
+      const pitch = THREE.MathUtils.lerp(neckPitch, headPitch, blendT * blendT);
+
+      let segPitch = pitch * NECK_PITCH_WEIGHTS[i]
+        + NECK_S_CURVE[i] * (NECK_SIDE_CRANE * sideAmount + NECK_LOW_S_CURVE * lowAmount);
+      let segYaw = yaw * NECK_YAW_WEIGHTS[i];
+      let segRoll = lateralFactor * NECK_LATERAL_ROLL_WEIGHTS[i];
+
+      if (name === "head") {
+        segRoll += -lateralFactor * NECK_HEAD_TILT * (0.6 + 0.4 * lowAmount) - state.turn * 0.035;
+      } else if (i >= 2) {
+        segRoll += -state.turn * state.speed * 0.015;
+      }
+
+      if (walkFlex > 0) {
+        if (i < 6) {
+          const bobWave = Math.sin(2 * wave - i * NECK_WALK_BOB_LAG);
+          const bobSign = i < 3 ? 1 : -NECK_WALK_HEAD_STABILIZE;
+          const bobEnvelope = i < 3 ? (1 - i * 0.15) : (0.55 + (i - 3) * 0.18);
+          segPitch += walkFlex * NECK_WALK_BOB_PITCH * bobSign * bobEnvelope * bobWave;
+
+          const swayWave = Math.cos(wave - i * NECK_WALK_SWAY_LAG);
+          const swaySign = isUpper ? 0.55 : -1;
+          segRoll += walkFlex * NECK_WALK_SWAY_ROLL * swaySign * swayWave;
+
+          segYaw += walkFlex * NECK_WALK_MICRO_YAW * Math.sin(wave - i * 0.35) * (1 - sideAmount * 0.6);
+        } else {
+          segPitch += -walkFlex * NECK_WALK_BOB_PITCH * NECK_WALK_HEAD_STABILIZE * 0.65 * Math.sin(2 * wave - 6 * NECK_WALK_BOB_LAG);
+          segRoll += walkFlex * NECK_WALK_SWAY_ROLL * 0.45 * Math.cos(wave - 6 * NECK_WALK_SWAY_LAG);
+        }
+      }
+
+      this.rotateBoneArmatureSpace(name, segPitch, segYaw, segRoll);
     }
-    this.rotateBone("head", state.lookPitch * attention * 0.48,
-      state.lookYaw * attention * 0.4, -state.turn * 0.035);
+
     this.rotateBone("chest", -THREE.MathUtils.clamp(state.acceleration * 0.025, -0.04, 0.045),
       state.turn * 0.035, -state.turn * state.speed * 0.055);
     // Tail's local Y runs along its length; local -Z is the rig's yaw axis.

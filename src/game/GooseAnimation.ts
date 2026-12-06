@@ -2,13 +2,15 @@
 export const GOOSE_ANIMATION = {
   locomotionBlendSeconds: 0.12,
   turnBlendSeconds: 0.16,
-  lookBlendSeconds: 0.18,
+  lookBlendSeconds: 0.19,
+  headLookBlendSeconds: 0.085,
   poseBlendSeconds: 0.2,
   // How long the held poses take to open fully (and to fold away). Untitled
   // Goose Game snaps its wings open in about a sixth of a second.
   heldPoseSeconds: { wings_spread: 0.22, aggressive: 0.3 },
-  maxLookYaw: 0.85,
-  maxLookPitch: 0.38,
+  maxLookYaw: 2.15,
+  maxLookPitch: 0.5,
+  attentionMinCos: -0.55,
   // Scales the 0.8-2.6 cycles/sec cadence range so walking speed lands on the
   // ~2.15 strides/sec (about 4.3 steps/sec) measured in Untitled Goose Game footage.
   gaitCadenceScale: 1.14,
@@ -35,6 +37,8 @@ export class GooseAnimationState {
   turn = 0;
   lookYaw = 0;
   lookPitch = 0;
+  headLookYaw = 0;
+  headLookPitch = 0;
   wings = 0;
   headDown = 0;
   elapsed = 0;
@@ -81,8 +85,12 @@ export class GooseAnimationState {
     this.turn = damp(this.turn, clamp(turn, -1, 1), GOOSE_ANIMATION.turnBlendSeconds, dt);
     this.wings = damp(this.wings, wings ? 1 : 0, GOOSE_ANIMATION.poseBlendSeconds, dt);
     this.headDown = damp(this.headDown, sneakPose ? 1 : 0, GOOSE_ANIMATION.poseBlendSeconds, dt);
-    this.lookYaw = damp(this.lookYaw, clamp(lookYaw, -GOOSE_ANIMATION.maxLookYaw, GOOSE_ANIMATION.maxLookYaw), GOOSE_ANIMATION.lookBlendSeconds, dt);
-    this.lookPitch = damp(this.lookPitch, clamp(lookPitch, -GOOSE_ANIMATION.maxLookPitch, GOOSE_ANIMATION.maxLookPitch), GOOSE_ANIMATION.lookBlendSeconds, dt);
+    const clampedYaw = clamp(lookYaw, -GOOSE_ANIMATION.maxLookYaw, GOOSE_ANIMATION.maxLookYaw);
+    const clampedPitch = clamp(lookPitch, -GOOSE_ANIMATION.maxLookPitch, GOOSE_ANIMATION.maxLookPitch);
+    this.lookYaw = damp(this.lookYaw, clampedYaw, GOOSE_ANIMATION.lookBlendSeconds, dt);
+    this.lookPitch = damp(this.lookPitch, clampedPitch, GOOSE_ANIMATION.lookBlendSeconds, dt);
+    this.headLookYaw = damp(this.headLookYaw, clampedYaw, GOOSE_ANIMATION.headLookBlendSeconds, dt);
+    this.headLookPitch = damp(this.headLookPitch, clampedPitch, GOOSE_ANIMATION.headLookBlendSeconds, dt);
     this.elapsed += dt;
   }
 }

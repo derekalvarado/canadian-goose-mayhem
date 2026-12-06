@@ -7,7 +7,8 @@ import { GOOSE_ANIMATION } from "../../game/GooseAnimation.ts";
 import { HURRY_SPEED, WALK_SPEED } from "../../game/simulation/Simulation.ts";
 import { toonMaterial, STORYBOOK_LIGHTING } from "../../game/toonMaterial.ts";
 import { GooseGaitRig } from "./gait.ts";
-import { VARIANTS, type Variant } from "./variants.ts";
+import { GooseNeckLayer, samplePassingTarget } from "./neck.ts";
+import { VARIANTS, type Variant, type VariantGroup } from "./variants.ts";
 
 /** Dev-only side-by-side goose walk comparison; see assets/characters/goose/anim-lab.html. */
 
@@ -54,18 +55,23 @@ const ORTHO_HALF = 0.62;
 interface Card {
   variant: Variant;
   scene: THREE.Scene;
-  pose: (phase: number) => void;
+  pose: (time: number, phase: number) => void;
   floor: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshToonMaterial>;
   skeleton: THREE.SkeletonHelper;
   views: { element: HTMLElement; camera: THREE.Camera }[];
 }
 
-function gameCamera(): THREE.PerspectiveCamera {
+const GROUP_LABELS: Record<VariantGroup, string> = {
+  neck: "Neck & look",
+  walk: "Walk & clips",
+};
+
+function gameCamera(wide = false): THREE.PerspectiveCamera {
   // Game.ts view direction, offset (-a, a√2, -a) around a focus 0.55 m up, facing the goose's front-left; zoomed to fill the card.
   const camera = new THREE.PerspectiveCamera(6.5, 1, 1, 100);
-  const a = 9.6 / 1.3;
+  const a = wide ? 9.6 / 0.92 : 9.6 / 1.3;
   camera.position.set(-a, 0.55 + a * Math.SQRT2, -a);
-  camera.lookAt(0, 0.5, 0);
+  camera.lookAt(0, 0.5, -0.08);
   return camera;
 }
 function orthoCamera(position: THREE.Vector3Tuple, target: THREE.Vector3Tuple, half = ORTHO_HALF): THREE.OrthographicCamera {
@@ -95,18 +101,53 @@ function buildCard(variant: Variant): Card {
   skeleton.visible = settings.skeleton;
   scene.add(skeleton);
 
-  let pose: (phase: number) => void;
+  let pose: (time: number, phase: number) => void;
   if (variant.style) {
     const rig = new GooseGaitRig(goose.getObjectByName("canada-goose")!);
     const style = variant.style;
-    pose = (phase) => rig.apply(style, phase);
+    pose = (_time, phase) => rig.apply(style, phase);
   } else {
     const clip = gltf.animations.find((candidate) => candidate.name === variant.clip);
     if (!clip) throw new Error(`No exported goose clip named ${variant.clip}`);
+    const neckLayer = variant.neck ? new GooseNeckLayer(goose.getObjectByName("canada-goose")!) : undefined;
+    const baseBones: { bone: THREE.Bone; rest: THREE.Quaternion }[] = [];
+    if (neckLayer) {
+      goose.traverse((object) => {
+        if (object instanceof THREE.Bone) baseBones.push({ bone: object, rest: object.quaternion.clone() });
+      });
+    }
+    let marker: THREE.Group | undefined;
+    let markerStem: THREE.Mesh | undefined;
+    let markerOrb: THREE.Mesh | undefined;
+    const markerPos = new THREE.Vector3();
+    if (variant.neck) {
+      marker = new THREE.Group();
+      markerOrb = new THREE.Mesh(new THREE.SphereGeometry(0.085, 20, 14), toonMaterial(0xd9483b));
+      markerOrb.castShadow = true;
+      markerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 8), toonMaterial(0x8a7d6a));
+      marker.add(markerOrb, markerStem);
+      scene.add(marker);
+    }
     const mixer = new THREE.AnimationMixer(goose);
     const action = mixer.clipAction(clip).play();
     // Goose.ts drives locomotion clips by phase, not by clip time.
-    pose = (phase) => { action.time = phase * clip.duration; mixer.update(0); };
+    pose = (t, phase) => {
+      for (const entry of baseBones) entry.bone.quaternion.copy(entry.rest);
+      action.time = phase * clip.duration;
+      mixer.update(0);
+      if (neckLayer && variant.neck) {
+        neckLayer.apply(variant.neck, t, phase);
+      }
+      if (marker && markerOrb && markerStem) {
+        const visible = samplePassingTarget(t, markerPos);
+        marker.visible = visible;
+        if (visible) {
+          markerOrb.position.copy(markerPos);
+          markerStem.scale.set(1, markerPos.y, 1);
+          markerStem.position.set(markerPos.x, markerPos.y * 0.5, markerPos.z);
+        }
+      }
+    };
   }
 
   const element = document.createElement("article");
@@ -117,32 +158,62 @@ function buildCard(variant: Variant): Card {
     <figure><div class="view"></div><figcaption>Rear</figcaption></figure>
     <figure><div class="view"></div><figcaption>Side</figcaption></figure></div>`;
   element.querySelector("h2")!.textContent = variant.name;
-  element.querySelector(".meta")!.textContent = `${(1 / CYCLES_PER_SECOND).toFixed(2)}s cycle at walking speed · ${WALK_SPEED} m/s`;
+  element.querySelector(".meta")!.textContent = variant.neck
+    ? "Passing object: low left (0–3.5s), high right (4.2–7.7s)"
+    : `${(1 / CYCLES_PER_SECOND).toFixed(2)}s cycle at walking speed · ${WALK_SPEED} m/s`;
   element.querySelector(".notes")!.textContent = variant.notes;
   document.querySelector("#cards")!.append(element);
   const [game, top, rear, side] = element.querySelectorAll<HTMLElement>(".view");
+  const isNeck = Boolean(variant.neck);
   return {
     variant, scene, pose, floor, skeleton,
     views: [
-      { element: game, camera: gameCamera() },
-      { element: top, camera: orthoCamera([0, 10, 0.05], [0, 0, 0.05], 0.8) },
-      { element: rear, camera: orthoCamera([0, 0.45, 8], [0, 0.45, 0]) },
-      { element: side, camera: orthoCamera([8, 0.45, 0], [0, 0.45, 0]) },
+      { element: game, camera: gameCamera(isNeck) },
+      { element: top, camera: orthoCamera([0, 10, -0.1], [0, 0, -0.1], isNeck ? 1.25 : 0.8) },
+      { element: rear, camera: orthoCamera([0, 0.55, 8], [0, 0.55, 0], isNeck ? 0.72 : ORTHO_HALF) },
+      { element: side, camera: orthoCamera([8, 0.55, -0.1], [0, 0.55, -0.1], isNeck ? 0.72 : ORTHO_HALF) },
     ],
   };
 }
 
+let allVariants: Variant[] = VARIANTS;
 let cards: Card[] = [];
+const onlyFilter = new URLSearchParams(location.search).get("only")?.toLowerCase();
+
+function renderGroupButtons(): void {
+  const host = document.querySelector<HTMLElement>("#groups")!;
+  host.replaceChildren();
+  for (const group of ["neck", "walk"] as const) {
+    const button = document.createElement("button");
+    button.textContent = GROUP_LABELS[group];
+    button.setAttribute("aria-pressed", String(settings.group === group));
+    button.onclick = () => {
+      settings.group = group;
+      saveSettings();
+      rebuild(allVariants);
+    };
+    host.append(button);
+  }
+}
+
 function rebuild(variants: Variant[]): void {
+  allVariants = variants;
   const scroll = scrollY;
+  renderGroupButtons();
   document.querySelector("#cards")!.replaceChildren();
-  cards = variants.filter((variant) => variant.group === "walk").map(buildCard);
+  cards = variants
+    .filter((variant) => variant.group === settings.group)
+    .filter((variant) => !onlyFilter || variant.name.toLowerCase().includes(onlyFilter))
+    .map(buildCard);
   scrollTo(0, scroll);
 }
 rebuild(VARIANTS);
-if (import.meta.hot) import.meta.hot.accept("./variants.ts", (module) => { if (module) rebuild(module.VARIANTS as Variant[]); });
+if (import.meta.hot) {
+  import.meta.hot.accept("./variants.ts", (module) => { if (module) rebuild(module.VARIANTS as Variant[]); });
+}
 
-let time = 0;
+const initialTime = Number(new URLSearchParams(location.search).get("t"));
+let time = Number.isFinite(initialTime) && initialTime >= 0 ? initialTime : 0;
 const step = 1 / 60;
 const bind = (selector: string, action: () => void) => { document.querySelector<HTMLButtonElement>(selector)!.onclick = () => { action(); saveSettings(); syncControls(); }; };
 bind("#play", () => { settings.paused = !settings.paused; });
@@ -178,7 +249,7 @@ function frame(): void {
   renderer.clear();
   const phase = (time * CYCLES_PER_SECOND) % 1;
   for (const card of cards) {
-    card.pose(card.variant.loopSeconds ? (time / card.variant.loopSeconds) % 1 : phase);
+    card.pose(time, card.variant.loopSeconds ? (time / card.variant.loopSeconds) % 1 : phase);
     // The goose walks in place toward -Z; the floor scrolls at game walking speed so foot sliding is visible.
     const travelled = settings.treadmill ? time * WALK_SPEED : 0;
     card.floor.material.map!.offset.y = (travelled / TILE_METRES / 2) % 1;
@@ -200,14 +271,16 @@ function frame(): void {
 }
 frame();
 
-interface Settings { paused: boolean; speed: number; treadmill: boolean; skeleton: boolean; zoom: boolean }
+interface Settings { group: VariantGroup; paused: boolean; speed: number; treadmill: boolean; skeleton: boolean; zoom: boolean }
 function loadSettings(): Settings {
-  const defaults: Settings = { paused: false, speed: 1, treadmill: true, skeleton: false, zoom: false };
+  const defaults: Settings = { group: "neck", paused: false, speed: 1, treadmill: true, skeleton: false, zoom: false };
   let saved: Partial<Settings> = {};
   try { saved = JSON.parse(localStorage.getItem("goose-lab") ?? "{}"); } catch { /* preview only */ }
-  // ?zoom&paused opens a specific view without disturbing saved settings in other tabs.
+  // ?group=neck&zoom&paused opens a specific view without disturbing saved settings in other tabs.
   const query = new URLSearchParams(location.search);
   const fromQuery: Partial<Settings> = {};
+  const qGroup = query.get("group");
+  if (qGroup === "neck" || qGroup === "walk") fromQuery.group = qGroup;
   if (query.has("zoom")) fromQuery.zoom = true;
   if (query.has("paused")) fromQuery.paused = true;
   return { ...defaults, ...saved, ...fromQuery };

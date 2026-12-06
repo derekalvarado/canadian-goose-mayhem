@@ -919,7 +919,7 @@ export class Game {
       distance: Math.hypot(candidate.position.x - player.position.x, candidate.position.z - player.position.z),
       angle: Math.atan2(-(candidate.position.x - player.position.x), -(candidate.position.z - player.position.z)) - player.heading,
     })).filter((candidate) => candidate.distance > 0.4 && candidate.distance < 3.2
-      && Math.cos(candidate.angle) > 0.45).sort((a, b) => a.distance - b.distance);
+      && Math.cos(candidate.angle) > -0.55).sort((a, b) => a.distance - b.distance);
     this.gazeOrigin.copy(player.position).y += 0.78;
     this.world.updateMatrixWorld(true);
     for (const candidate of candidates.slice(0, 3)) {
