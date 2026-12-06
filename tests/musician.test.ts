@@ -5,7 +5,7 @@ import { createCentralPlazaRules, createSightMap, createWorldRules } from "../sr
 import { GUITAR_TASK_IDS, VILLAGE_TASKS } from "../src/game/challenges.ts";
 import { MUSICIAN_TUNING } from "../src/game/musicianTuning.ts";
 import { FIXED_STEP, Simulation, type GameplayEvent, type PlayerCommand, type Position, type WorldEntityDefinition, type WorldRules } from "../src/game/simulation/Simulation.ts";
-import { GUITAR_HIDDEN_FACT_ID, type MusicianActivity, type MusicianDefinition } from "../src/game/simulation/musician.ts";
+import { GUITAR_DISTRACTION_FACT_ID, GUITAR_HIDDEN_FACT_ID, type MusicianActivity, type MusicianDefinition } from "../src/game/simulation/musician.ts";
 import type { TownGraph } from "../src/game/simulation/townsfolk.ts";
 
 const at = (x: number, z: number, y = 0): Position => ({ x, y, z });
@@ -219,9 +219,9 @@ test("one goose honks to draw the musician's eye while the other takes the guita
   simulation.setSecondPlayerTransform(STAND_REACH, 0);
   run(simulation, FIXED_STEP, { ...idle, honkPressed: true }, idle);
   assert.equal(musician(simulation).activity, "eyeing");
-  const events = run(simulation, FIXED_STEP, idle, { ...idle, interactPressed: true });
+  run(simulation, FIXED_STEP, idle, { ...idle, interactPressed: true });
   assert.equal(simulation.secondaryPlayer?.heldEntityId, "guitar");
-  assert.ok(events.some((event) => event.type === "objective-completed" && event.objectiveId === GUITAR_TASK_IDS.distraction));
+  assert.ok(simulation.world.durableFacts.includes(GUITAR_DISTRACTION_FACT_ID));
   assert.equal(musician(simulation).activity, "eyeing", "still watching the honker");
 });
 
@@ -230,7 +230,7 @@ test("a theft the musician sees while watching nobody else does not count as a d
   waitForBreak(simulation, "watching");
   grabFromStand(simulation);
   run(simulation, 0.2);
-  assert.equal(simulation.isObjectiveComplete(GUITAR_TASK_IDS.distraction), false);
+  assert.equal(simulation.world.durableFacts.includes(GUITAR_DISTRACTION_FACT_ID), false);
 });
 
 test("sight lines: buildings block the view, benches do not", () => {
@@ -253,7 +253,7 @@ test("in the square, the musician gets down off the stage for a break and back u
   assert.ok(musician(simulation).position.y > 0.3, "back up on the stage");
 });
 
-test("dragging the guitar into the coffee shop counts, and it is back on its stand on returning", () => {
+test("dragging the guitar into the coffee shop carries it across, and it is back on its stand on returning", () => {
   const layout = cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
   const plazaRules = () => createWorldRules(getWorldArea(layout), layout.transitions);
   const square = new Simulation(plazaRules());
@@ -264,17 +264,12 @@ test("dragging the guitar into the coffee shop counts, and it is back on its sta
   assert.equal(square.player.heldEntityId, item.id);
 
   const shop = new Simulation(createWorldRules(getWorldArea(layout, COFFEE_SHOP_AREA_ID), layout.transitions), square.sessionState);
-  const events = run(shop, FIXED_STEP);
-  assert.ok(events.some((event) => event.type === "objective-completed" && event.objectiveId === GUITAR_TASK_IDS.elsewhere));
+  run(shop, FIXED_STEP);
+  assert.equal(shop.player.heldEntityId, item.id);
   press(shop, { interactPressed: true });
 
   const back = new Simulation(plazaRules(), shop.sessionState);
   assert.equal(back.world.entities.filter((entity) => entity.tags.includes("guitar")).length, 1, "the musician cannot do without it");
   run(back, 0.2);
   assert.equal(guitar(back).holderId, musician(back).id);
-});
-
-test("only the distraction task needs two geese", () => {
-  const simulation = new Simulation(stageRules());
-  assert.deepEqual(simulation.objectiveList.filter((task) => task.needsTwoGeese).map((task) => task.id), [GUITAR_TASK_IDS.distraction]);
 });

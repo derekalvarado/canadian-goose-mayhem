@@ -1,8 +1,8 @@
-import { PIANO_PLAYED_FACT_ID, type WorldSnapshot } from "./simulation/Simulation.ts";
+import type { WorldSnapshot } from "./simulation/Simulation.ts";
 import type { ObjectiveDefinition } from "./simulation/Objectives.ts";
 import { SPILLED_DRINK_FACT_ID } from "./simulation/cafeCrew.ts";
 import { GALLERY_BELL_ANSWERED_FACT_ID, GALLERY_CRITIC_FOOLED_FACT_ID, GALLERY_MASTERPIECE_BROKEN_FACT_ID, GALLERY_REDECORATED_FACT_ID } from "./simulation/galleryCrew.ts";
-import { GUITAR_DISTRACTION_FACT_ID, GUITAR_HIDDEN_FACT_ID, GUITAR_TWANG_FACT_ID } from "./simulation/musician.ts";
+import { GUITAR_HIDDEN_FACT_ID, GUITAR_TWANG_FACT_ID } from "./simulation/musician.ts";
 import { CENTRAL_PLAZA_AREA_ID, COFFEE_SHOP_AREA_ID, TRIMBLE_GALLERY_AREA_ID } from "./worldLayout.ts";
 
 /**
@@ -29,11 +29,8 @@ export const CAFE_TASK_IDS = {
 export const GUITAR_TASK_IDS = {
   steal: "oldtown.steal-guitar",
   hide: "oldtown.hide-guitar",
-  elsewhere: "oldtown.guitar-elsewhere",
   twang: "oldtown.guitar-twang",
-  distraction: "oldtown.guitar-distraction",
 } as const;
-export const PLAZA_PIANO_TASK_ID = "oldtown.play-piano";
 export const GALLERY_TASK_IDS = {
   modernArt: "gallery.modern-art",
   breakRule: "gallery.break-rule",
@@ -66,7 +63,7 @@ function hasCoffeeBreak(world: WorldSnapshot): boolean {
 }
 
 export const VILLAGE_TASKS: readonly ObjectiveDefinition<WorldSnapshot>[] = [
-  { id: ENTER_SHOP_OBJECTIVE_ID, areaId: CENTRAL_PLAZA_AREA_ID, description: "Sneak into the coffee shop", isSatisfied: (world) => world.durableFacts.includes(ENTER_SHOP_FACT_ID) },
+  { id: ENTER_SHOP_OBJECTIVE_ID, areaId: CENTRAL_PLAZA_AREA_ID, description: "Get inside the coffee shop", isSatisfied: (world) => world.durableFacts.includes(ENTER_SHOP_FACT_ID) },
   { id: CAFE_TASK_IDS.musicOff, areaId: COFFEE_SHOP_AREA_ID, description: "Turn off the café music",
     isSatisfied: (world) => world.entities.some((entity) => entity.tags.includes("music") && entity.active === false) },
   { id: CAFE_TASK_IDS.spillCoffee, areaId: COFFEE_SHOP_AREA_ID, description: "Make someone spill their coffee", isSatisfied: (world) => world.durableFacts.includes(SPILLED_DRINK_FACT_ID) },
@@ -77,18 +74,11 @@ export const VILLAGE_TASKS: readonly ObjectiveDefinition<WorldSnapshot>[] = [
   { id: CAFE_TASK_IDS.tipJarOutside, areaId: COFFEE_SHOP_AREA_ID, description: "Take the tip jar outside",
     isSatisfied: (world) => world.areaId !== "" && world.entities.some((entity) => entity.tags.includes("tip-jar")
       && entity.homeAreaId !== undefined && entity.homeAreaId !== world.areaId) },
-  { id: GUITAR_TASK_IDS.steal, areaId: CENTRAL_PLAZA_AREA_ID, description: "Steal the musician's guitar", isSatisfied: guitarHeldByGoose },
-  { id: GUITAR_TASK_IDS.twang, areaId: CENTRAL_PLAZA_AREA_ID, description: "Honk with the guitar to make it twang",
+  { id: GUITAR_TASK_IDS.steal, areaId: CENTRAL_PLAZA_AREA_ID, description: "Take the stage", isSatisfied: guitarHeldByGoose },
+  { id: GUITAR_TASK_IDS.twang, areaId: CENTRAL_PLAZA_AREA_ID, description: "Play a solo",
     isSatisfied: (world) => world.durableFacts.includes(GUITAR_TWANG_FACT_ID) },
-  { id: GUITAR_TASK_IDS.hide, areaId: CENTRAL_PLAZA_AREA_ID, description: "Hide the guitar where the musician can't find it",
+  { id: GUITAR_TASK_IDS.hide, areaId: CENTRAL_PLAZA_AREA_ID, description: "Stash the guitar",
     isSatisfied: (world) => world.durableFacts.includes(GUITAR_HIDDEN_FACT_ID) },
-  { id: GUITAR_TASK_IDS.elsewhere, areaId: CENTRAL_PLAZA_AREA_ID, description: "Drag the guitar into another area",
-    isSatisfied: (world) => world.areaId !== "" && world.entities.some((entity) => entity.tags.includes("guitar")
-      && entity.homeAreaId !== undefined && entity.homeAreaId !== world.areaId) },
-  { id: GUITAR_TASK_IDS.distraction, areaId: CENTRAL_PLAZA_AREA_ID, needsTwoGeese: true, description: "Two geese: steal the guitar while the other distracts the musician",
-    isSatisfied: (world) => world.durableFacts.includes(GUITAR_DISTRACTION_FACT_ID) },
-  { id: PLAZA_PIANO_TASK_ID, areaId: CENTRAL_PLAZA_AREA_ID, description: "Play a little tune",
-    isSatisfied: (world) => world.durableFacts.includes(PIANO_PLAYED_FACT_ID) },
   { id: GALLERY_TASK_IDS.modernArt, areaId: TRIMBLE_GALLERY_AREA_ID, description: "Make modern art",
     isSatisfied: hasModernArtOnPedestal },
   { id: GALLERY_TASK_IDS.breakRule, areaId: TRIMBLE_GALLERY_AREA_ID, description: "Break the one rule",

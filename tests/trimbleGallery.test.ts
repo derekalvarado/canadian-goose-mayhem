@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { CANONICAL_WORLD_LAYOUT, CENTRAL_PLAZA_AREA_ID, getWorldArea, TRIMBLE_GALLERY_AREA_ID } from "../src/game/worldLayout.ts";
 import { createWorldRules } from "../src/game/worldLevel.ts";
-import { GALLERY_TASK_IDS, PLAZA_PIANO_TASK_ID } from "../src/game/challenges.ts";
-import { FIXED_STEP, Simulation, type GameplayEvent, type PlayerCommand, type SimulationSessionState, type WorldEntityState } from "../src/game/simulation/Simulation.ts";
+import { GALLERY_TASK_IDS } from "../src/game/challenges.ts";
+import { FIXED_STEP, PIANO_PLAYED_FACT_ID, Simulation, type GameplayEvent, type PlayerCommand, type SimulationSessionState, type WorldEntityState } from "../src/game/simulation/Simulation.ts";
 import type { GalleryPersonState } from "../src/game/simulation/galleryCrew.ts";
 
 const idle: PlayerCommand = { moveX: 0, moveZ: 0, hurry: false, honkPressed: false };
@@ -132,13 +132,13 @@ test("placing an outside item on a pedestal completes Make modern art and fools 
   runUntil(inside, () => inside.isObjectiveComplete(GALLERY_TASK_IDS.foolCritic), 60);
 });
 
-test("playing the painted street piano in Trimble Court alley completes Play a little tune", () => {
+test("playing the painted street piano in Trimble Court alley records that it was played", () => {
   const plaza = new Simulation(plazaRules());
   const piano = plaza.world.entities.find((item) => item.tags.includes("piano"))!;
   const offset = { x: Math.sin(piano.heading) * 0.68, z: Math.cos(piano.heading) * 0.68 };
   standFacing(plaza, piano.position, offset);
   interact(plaza);
-  assert.equal(plaza.isObjectiveComplete(PLAZA_PIANO_TASK_ID), true);
+  assert.equal(plaza.world.durableFacts.includes(PIANO_PLAYED_FACT_ID), true);
 });
 
 test("honking near a gallery browser startles them", () => {
