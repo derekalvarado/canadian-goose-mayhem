@@ -135,6 +135,7 @@ test("placed catalog colliders drive the same central-area traversal data as the
 test("placing a Goose spawn marker overrides the area spawn position and heading", () => {
   const layout = cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
   const plaza = getWorldArea(layout);
+  plaza.instances = plaza.instances.filter((item) => item.assetId !== "gameplay.goose-spawn");
   const marker = createInstance(plaza, "gameplay.goose-spawn", "plaza.goose-spawn", 2, 6);
   marker.transform.rotationY = Math.PI / 2;
   const rules = createCentralPlazaRules(plaza);

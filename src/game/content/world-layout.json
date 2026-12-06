@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 42,
+  "canonicalRevision": 43,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -876,9 +876,9 @@
           "assetId": "nature.deciduous-tree",
           "label": "Deciduous tree",
           "transform": {
-            "x": -42.5,
+            "x": -49,
             "y": 0,
-            "z": 3.5,
+            "z": -1.75,
             "rotationY": 0
           }
         },
@@ -887,9 +887,9 @@
           "assetId": "oldtown.shade-tree",
           "label": "Old Town shade tree",
           "transform": {
-            "x": -49.5,
+            "x": -56,
             "y": 0,
-            "z": 7.5,
+            "z": 9.5,
             "rotationY": 0
           }
         },
@@ -898,9 +898,9 @@
           "assetId": "oldtown.flower-bed",
           "label": "Stone-edged flower bed",
           "transform": {
-            "x": -42.75,
+            "x": -45.25,
             "y": 0,
-            "z": 3,
+            "z": -1.75,
             "rotationY": 0
           }
         },
@@ -1098,7 +1098,7 @@
           "transform": {
             "x": -18.75,
             "y": 0,
-            "z": -37.75,
+            "z": -38,
             "rotationY": 0
           }
         },
@@ -1452,6 +1452,39 @@
             "y": 0,
             "z": 19.5,
             "rotationY": 3.141592653589793
+          }
+        },
+        {
+          "id": "oldtown.sears-ice-cream-mxba5534",
+          "assetId": "oldtown.sears-ice-cream",
+          "label": "Sears & Jack & Jill’s Ice Cream — connected block",
+          "transform": {
+            "x": -42.75,
+            "y": 0,
+            "z": 5.75,
+            "rotationY": 2.9670597283903604
+          }
+        },
+        {
+          "id": "gameplay.goose-spawn-mxbadkjm",
+          "assetId": "gameplay.goose-spawn",
+          "label": "Goose spawn",
+          "transform": {
+            "x": -22.5,
+            "y": 0,
+            "z": 9.25,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "gameplay.goose-spawn-mxbafivs",
+          "assetId": "gameplay.goose-spawn",
+          "label": "Goose spawn",
+          "transform": {
+            "x": -17.5,
+            "y": 0,
+            "z": -27.75,
+            "rotationY": 0
           }
         }
       ],
