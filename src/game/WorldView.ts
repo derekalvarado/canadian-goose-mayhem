@@ -119,7 +119,7 @@ export class WorldView extends THREE.Group {
       instance.transform.rotationY,
       0,
     );
-    const fadeGroups = registerOcclusion ? this.occlusionFadeGroups : new OcclusionFadeGroupRegistry();
+    const fadeGroups = registerOcclusion && !instance.disableOcclusionFade ? this.occlusionFadeGroups : new OcclusionFadeGroupRegistry();
     const view = createWorldAssetView(instance.assetId, fadeGroups, instance.id);
     const gameplay = view instanceof SplashPadView || view instanceof JanitorView || view instanceof SplashKidView || view instanceof CafePersonView
       || view instanceof TownspersonView || view instanceof DogView || view instanceof MusicianView;
