@@ -156,14 +156,48 @@ export class CatalogDrawer implements AssetCatalog {
   readonly root = element("section", "asset-drawer");
   private readonly list = element("div", "asset-drawer__list");
   private readonly inspector = element("div", "asset-drawer__inspector");
+  private readonly toggleAllButton = element("button", "asset-drawer__toggle-all");
   private query = "";
-  private readonly closed = new Set<WorldAssetCategory>(["ground", "character", "gameplay"]);
+  private readonly closed = new Set<string>(["ground", "character", "gameplay"]);
 
   constructor(private readonly host: PaletteHost) {
     this.root.setAttribute("aria-label", "Asset catalog");
-    const header = element("header", "asset-drawer__header", "<p>Catalog</p>");
-    header.append(searchInput("Search 60+ assets", (value) => { this.query = value; this.render(); }));
+    const header = element("header", "asset-drawer__header");
+    const titlebar = element("div", "asset-drawer__titlebar", "<p>Catalog</p>");
+    this.toggleAllButton.type = "button";
+    this.toggleAllButton.addEventListener("click", () => this.toggleAllSections());
+    titlebar.append(this.toggleAllButton);
+    header.append(titlebar, searchInput("Search 60+ assets", (value) => { this.query = value; this.render(); }));
     this.root.append(header, this.list, this.inspector); this.render(); this.inspect(undefined);
+  }
+
+  private visibleSectionKeys(): string[] {
+    const keys: string[] = [];
+    if (!this.query.trim() && recentAssets().length > 0) keys.push("recent");
+    for (const category of CATEGORY_ORDER) {
+      if (assetsIn(category).some((asset) => matches(asset, this.query))) keys.push(category);
+    }
+    return keys;
+  }
+
+  private anyOpen(): boolean {
+    return this.visibleSectionKeys().some((key) => !this.closed.has(key));
+  }
+
+  private syncToggleAllButton(): void {
+    const searching = this.query.trim().length > 0;
+    this.toggleAllButton.hidden = searching;
+    this.toggleAllButton.textContent = this.anyOpen() ? "Collapse all" : "Expand all";
+  }
+
+  private toggleAllSections(): void {
+    const keys = this.visibleSectionKeys();
+    if (this.anyOpen()) {
+      for (const key of keys) this.closed.add(key);
+    } else {
+      for (const key of keys) this.closed.delete(key);
+    }
+    this.render();
   }
 
   private section(key: string, label: string, icon: string, assets: WorldAssetDefinition[], open: boolean, onToggle?: (open: boolean) => void): HTMLElement {
@@ -178,13 +212,23 @@ export class CatalogDrawer implements AssetCatalog {
   private render(): void {
     const searching = this.query.trim().length > 0; const sections: HTMLElement[] = [];
     const recent = recentAssets().slice(0, 6);
-    if (!searching && recent.length) sections.push(this.section("recent", "Recently placed", categoryIcon("recent"), recent, true));
+    if (!searching && recent.length) {
+      sections.push(this.section("recent", "Recently placed", categoryIcon("recent"), recent, !this.closed.has("recent"), (open) => {
+        if (open) this.closed.delete("recent"); else this.closed.add("recent");
+        this.syncToggleAllButton();
+      }));
+    }
     for (const category of CATEGORY_ORDER) {
       const assets = assetsIn(category).filter((asset) => matches(asset, this.query)); if (!assets.length) continue;
-      sections.push(this.section(category, CATEGORY_LABELS[category], categoryIcon(category), assets, searching || !this.closed.has(category), (open) => { if (searching) return; if (open) this.closed.delete(category); else this.closed.add(category); }));
+      sections.push(this.section(category, CATEGORY_LABELS[category], categoryIcon(category), assets, searching || !this.closed.has(category), (open) => {
+        if (searching) return;
+        if (open) this.closed.delete(category); else this.closed.add(category);
+        this.syncToggleAllButton();
+      }));
     }
     this.list.replaceChildren(...sections);
     if (!sections.length) this.list.append(element("p", "asset-empty", "No matches."));
+    this.syncToggleAllButton();
   }
 
   private inspect(asset: WorldAssetDefinition | undefined): void {
