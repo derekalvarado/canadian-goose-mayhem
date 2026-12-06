@@ -836,6 +836,28 @@ kbd,
   padding-right: 22px;
 }
 
+.plaza-editor__checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  color: var(--goose-white);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.plaza-editor__checkbox input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-height: 16px;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 auto;
+  accent-color: var(--sun);
+  cursor: pointer;
+}
+
 .plaza-editor__suffix {
   position: absolute;
   right: 8px;

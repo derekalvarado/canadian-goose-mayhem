@@ -121,3 +121,32 @@ test("separate world instances namespace their fade groups and survive a view re
   assert.equal(view.instances.get("plaza.buildings-copy")?.position.z, 44, "pivot offset should preserve the copied row location");
   assert.doesNotThrow(() => view.applyArea(area));
 });
+
+test("an instance with disableOcclusionFade stays solid when the goose walks behind it", () => {
+  const area = {
+    id: "test-area",
+    label: "Test area",
+    chunks: [{ x: 0, z: 0, playable: true }],
+    instances: [
+      { id: "wall-solid", assetId: "coffee.wall-long", label: "Solid wall", transform: { x: 0, y: 0, z: 4, rotationY: 0 }, disableOcclusionFade: true },
+      { id: "wall-fade", assetId: "coffee.wall-long", label: "Fading wall", transform: { x: 30, y: 0, z: 4, rotationY: 0 } },
+    ],
+    controlLinks: [],
+  };
+  const view = new WorldView(area);
+  const fader = new GooseOcclusionFader(view.occlusionFadeGroups);
+  fader.update(view, createCamera(), new THREE.Group(), 1);
+
+  const solidMeshes: THREE.Mesh[] = [];
+  view.instances.get("wall-solid")?.traverse((object) => { if (object instanceof THREE.Mesh) solidMeshes.push(object); });
+  assert.ok(solidMeshes.length > 0);
+  for (const mesh of solidMeshes) {
+    assert.equal(view.occlusionFadeGroups.groupForMesh(mesh), undefined);
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) assert.equal(material.transparent, false);
+  }
+
+  const fadingMeshes: THREE.Mesh[] = [];
+  view.instances.get("wall-fade")?.traverse((object) => { if (object instanceof THREE.Mesh) fadingMeshes.push(object); });
+  assert.ok(fadingMeshes.some((mesh) => view.occlusionFadeGroups.groupForMesh(mesh) !== undefined));
+});

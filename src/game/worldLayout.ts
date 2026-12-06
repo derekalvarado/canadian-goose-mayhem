@@ -55,7 +55,7 @@ export const PRE_REBUILD_LAYOUT_STORAGE_KEY = "goose-game-2.world-layout.before-
 
 export interface WorldTransform { x: number; y: number; z: number; rotationY: number }
 export interface WorldPoint { x: number; y: number; z: number }
-export interface WorldInstance { id: string; assetId: string; label: string; transform: WorldTransform }
+export interface WorldInstance { id: string; assetId: string; label: string; transform: WorldTransform; disableOcclusionFade?: boolean }
 export interface WorldChunk { x: number; z: number; playable: boolean }
 export interface WorldControlLink { controllerId: string; targetId: string }
 export interface WorldArea { id: string; label: string; chunks: WorldChunk[]; instances: WorldInstance[]; controlLinks: WorldControlLink[]; cameraTracks?: CameraTrack[] }
@@ -113,7 +113,8 @@ export function validateWorldLayout(value: unknown): WorldLayout {
       if (!record(item.transform)) throw new Error(`${instanceId}.transform must be an object`);
       const x = finite(item.transform.x, `${instanceId}.transform.x`); const y = finite(item.transform.y, `${instanceId}.transform.y`); const z = finite(item.transform.z, `${instanceId}.transform.z`); const rotationY = finite(item.transform.rotationY, `${instanceId}.transform.rotationY`);
       if (Math.abs(x) > 10_000_000 || Math.abs(y) > 1000 || Math.abs(z) > 10_000_000) throw new Error(`${instanceId}.transform is outside supported editing limits`);
-      return { id: instanceId, assetId, label: cleanLabel(item.label, `${instanceId}.label`), transform: { x, y, z, rotationY } };
+      if (item.disableOcclusionFade !== undefined && typeof item.disableOcclusionFade !== "boolean") throw new Error(`${instanceId}.disableOcclusionFade must be boolean`);
+      return { id: instanceId, assetId, label: cleanLabel(item.label, `${instanceId}.label`), transform: { x, y, z, rotationY }, ...(item.disableOcclusionFade ? { disableOcclusionFade: true } : {}) };
     });
     instances = migrateLegacyPlanterCluster(instances, instanceIds);
     const localInstances = new Map(instances.map((item) => [item.id, item]));

@@ -142,3 +142,21 @@ test("placing a Goose spawn marker overrides the area spawn position and heading
   assert.deepEqual(rules.spawn, { x: 2, y: 0, z: 6 });
   assert.equal(rules.spawnHeading, Math.PI / 2);
 });
+
+test("disableOcclusionFade persists through validation and serialization and rejects non-booleans", () => {
+  const layout = cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
+  const plaza = getWorldArea(layout);
+  const first = plaza.instances[0];
+  first.disableOcclusionFade = true;
+  const second = plaza.instances[1];
+  second.disableOcclusionFade = false;
+
+  const roundTrip = validateWorldLayout(JSON.parse(serializeWorldLayout(layout)) as unknown);
+  const roundTripPlaza = getWorldArea(roundTrip);
+  assert.equal(roundTripPlaza.instances[0].disableOcclusionFade, true);
+  assert.equal("disableOcclusionFade" in roundTripPlaza.instances[1], false);
+
+  const invalid = JSON.parse(serializeWorldLayout(layout)) as { areas: { instances: Record<string, unknown>[] }[] };
+  invalid.areas[0].instances[0].disableOcclusionFade = "yes";
+  assert.throws(() => validateWorldLayout(invalid), /disableOcclusionFade must be boolean/);
+});
