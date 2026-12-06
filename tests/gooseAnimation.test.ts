@@ -28,11 +28,20 @@ test("gait never restarts at the walk/hurry threshold; head turns are bounded", 
     assert.ok((state.phase - phase + 1) % 1 < 0.05);
     assert.ok(state.lookYaw <= GOOSE_ANIMATION.maxLookYaw);
     assert.ok(state.lookPitch >= -GOOSE_ANIMATION.maxLookPitch);
+    assert.ok(state.headLookYaw <= GOOSE_ANIMATION.maxLookYaw);
+    assert.ok(state.headLookPitch >= -GOOSE_ANIMATION.maxLookPitch);
   }
   const snapshot = JSON.stringify(state);
   state.update(0, 0, 0, false, false);
   state.update(NaN, 0, 0, false, false);
   assert.equal(JSON.stringify(state), snapshot, "paused or invalid frames must not animate");
+});
+
+test("head gaze leads the lower neck when turning to look at a passing target", () => {
+  const state = new GooseAnimationState();
+  for (let i = 0; i < 6; i++) state.update(1 / 60, 0.6, 0, false, false, 1.5, -0.3);
+  assert.ok(state.headLookYaw > state.lookYaw, "head should react faster than the lower neck");
+  assert.ok(state.headLookPitch < state.lookPitch, "head pitch should lead the lower neck");
 });
 
 test("footstep is reported twice per gait cycle only while moving", () => {

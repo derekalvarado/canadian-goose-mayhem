@@ -11,6 +11,7 @@
   h1 { margin: 0 16px 0 0; font-size: 20px; }
   button, select { font: inherit; padding: 6px 14px; border: 1px solid #879b8b; background: #fffdf6; border-radius: 6px; cursor: pointer; text-transform: capitalize; }
   button[aria-pressed="true"] { background: #315c52; color: white; }
+  #groups { display: flex; gap: 6px; margin-right: 12px; }
   #clock { font-variant-numeric: tabular-nums; margin-left: auto; opacity: .75; }
   #cards { padding: 16px 24px 48px; display: grid; gap: 20px; }
   .card { background: #fffdf6; border: 1px solid #d8d2c2; border-radius: 10px; padding: 12px 14px; }
@@ -25,6 +26,7 @@
 <canvas id="gl"></canvas>
 <header class="top">
   <h1>Goose animation lab</h1>
+  <div id="groups"></div>
   <button id="play">Pause</button>
   <button id="back" title="Step back one frame">◀ frame</button>
   <button id="forward" title="Step forward one frame">frame ▶</button>
