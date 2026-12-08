@@ -20,7 +20,7 @@ test("square upgrade archives the previous draft, preserves other areas, and can
   old.areas.push({ id: "custom-garden", label: "My garden", chunks: [], instances: [] });
   saveWorldLayout(old, store);
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   const canonicalFountain = getWorldArea(CANONICAL_WORLD_LAYOUT).instances.find(i => i.id === "plaza.goose-fountain")!;
   assert.equal(getWorldArea(updated).instances.find(i => i.id === "plaza.goose-fountain")!.transform.x, canonicalFountain.transform.x);
   assert.deepEqual(updated.areas[1], old.areas[1]);
@@ -51,14 +51,14 @@ test("the gameplay content update preserves authored edits and is saved once", (
   saveWorldLayout(authored, store);
 
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   assert.equal(getWorldArea(updated).instances.find((item) => item.id === "plaza.goose-fountain")?.transform.x, -14.25);
   assert.ok(getWorldArea(updated).instances.some((item) => item.id === "plaza.splash-faucet"));
   assert.deepEqual(getWorldArea(updated).controlLinks, [
     { controllerId: "plaza.splash-faucet", targetId: "plaza.splash-pad" },
     { controllerId: "oldtown.trimble.piano", targetId: "oldtown.trimble.piano" },
   ]);
-  assert.equal(JSON.parse(store.getItem(WORLD_LAYOUT_STORAGE_KEY)!).canonicalRevision, 45);
+  assert.equal(JSON.parse(store.getItem(WORLD_LAYOUT_STORAGE_KEY)!).canonicalRevision, 46);
   assert.equal(getWorldArea(updated).instances.filter((item) => item.assetId.startsWith("plaza.splash-kid-")).length, 3);
   assert.equal(getWorldArea(updated).instances.filter((item) => getWorldAsset(item.assetId)?.cleanupRole === "litter").length, 3);
   assert.equal(getWorldArea(updated).instances.filter((item) => ["trash-bag", "litter-picker"].includes(getWorldAsset(item.assetId)?.cleanupRole ?? "")).length, 2);
@@ -100,7 +100,7 @@ test("drafts saved before the plaza rows were renamed gain the southwest/northea
   }
   saveWorldLayout(old, store);
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   const updatedPlaza = getWorldArea(updated);
   assert.equal(updatedPlaza.instances.some((item) => item.id.includes(".north.") || item.id.includes(".south.")), false);
   assert.equal(updatedPlaza.instances.find((item) => item.id === "oldtown.southwest.shop-0")?.label, "Southwest storefront 1");
@@ -141,7 +141,7 @@ test("drafts saved before the tapered CooperSmith's pub swap the placeholder blo
   assert.deepEqual(swapped[0].transform, canonical.transform);
   assert.equal(updated.instances.some((item) => item.assetId === "oldtown.coopersmith-block"), false);
   assert.equal(updated.instances.find((item) => item.id === "plaza.goose-fountain")!.transform.x, -14.25);
-  assert.equal(JSON.parse(store.getItem(WORLD_LAYOUT_STORAGE_KEY)!).canonicalRevision, 45);
+  assert.equal(JSON.parse(store.getItem(WORLD_LAYOUT_STORAGE_KEY)!).canonicalRevision, 46);
 });
 
 test("drafts saved before the latest plaza arrangement update untouched placements and remove retired defaults", () => {
@@ -164,7 +164,7 @@ test("drafts saved before the latest plaza arrangement update untouched placemen
   const updated = loadWorldLayout(store);
   const canonical = getWorldArea(CANONICAL_WORLD_LAYOUT);
   const updatedPlaza = getWorldArea(updated);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   assert.notDeepEqual(updatedPlaza.instances.find((item) => item.id === "plaza.paving")!.transform, { x: 0, y: 0, z: 0, rotationY: 0 });
   for (const id of ["plaza.pavilion-stage", "oldtown.coopersmith", "oldtown.southwest.tree-2", "plaza.splash-faucet"]) {
     assert.deepEqual(updatedPlaza.instances.find((item) => item.id === id)!.transform, canonical.instances.find((item) => item.id === id)!.transform);
@@ -173,7 +173,7 @@ test("drafts saved before the latest plaza arrangement update untouched placemen
   for (const id of ["oldtown.southwest.bed-1", "oldtown.southwest.bed-2", "oldtown.southwest.tree-3"]) {
     assert.equal(updatedPlaza.instances.some((item) => item.id === id), false);
   }
-  assert.equal(JSON.parse(store.getItem(WORLD_LAYOUT_STORAGE_KEY)!).canonicalRevision, 45);
+  assert.equal(JSON.parse(store.getItem(WORLD_LAYOUT_STORAGE_KEY)!).canonicalRevision, 46);
 });
 
 test("drafts saved before Ari got water wings swap the runner model once and keep other kid edits", () => {
@@ -184,7 +184,7 @@ test("drafts saved before Ari got water wings swap the runner model once and kee
   kids.find((item) => item.id === "plaza.splash-kid-june")!.transform.x = -2.4;
   saveWorldLayout(old, store);
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   const plaza = getWorldArea(updated);
   assert.equal(plaza.instances.find((item) => item.id === "plaza.splash-kid-ari")?.assetId, "plaza.splash-kid-floaties");
   assert.equal(plaza.instances.find((item) => item.id === "plaza.splash-kid-milo")?.assetId, "plaza.splash-kid-runner");
@@ -203,7 +203,7 @@ test("drafts saved before the southwest row moved back take the new spots only w
     .map(([x, y, z, zoom]) => ({ x, y, z, zoom })) }];
   saveWorldLayout(old, store);
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   assert.deepEqual(shop(updated, "oldtown.southwest.shop-0").transform, shop(CANONICAL_WORLD_LAYOUT, "oldtown.southwest.shop-0").transform);
   assert.equal(shop(updated, "oldtown.southwest.shop-1").transform.z, -15, "a shop moved by hand stays where it was put");
   assert.deepEqual(getWorldArea(updated).cameraTracks, getWorldArea(CANONICAL_WORLD_LAYOUT).cameraTracks);
@@ -221,7 +221,7 @@ test("drafts saved before the café entrance moved north relocate the default en
   const updated = loadWorldLayout(store);
   const canonicalEntrance = getWorldArea(CANONICAL_WORLD_LAYOUT).instances.find((item) => item.id === "plaza.shop-entrance")!;
   const canonicalExit = CANONICAL_WORLD_LAYOUT.transitions.find((transition) => transition.id === "transition.coffee-shop.exit")!;
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   assert.deepEqual(getWorldArea(updated).instances.find((item) => item.id === "plaza.shop-entrance")?.transform, canonicalEntrance.transform);
   assert.deepEqual(updated.transitions.find((transition) => transition.id === "transition.coffee-shop.exit")?.targetPosition, canonicalExit.targetPosition);
 
@@ -231,7 +231,7 @@ test("drafts saved before the café entrance moved north relocate the default en
   customEntrance.transform.x = 2; customEntrance.transform.z = 14.22;
   saveWorldLayout(custom, customStore);
   const preserved = loadWorldLayout(customStore);
-  assert.equal(preserved.canonicalRevision, 45);
+  assert.equal(preserved.canonicalRevision, 46);
   assert.equal(getWorldArea(preserved).instances.find((item) => item.id === "plaza.shop-entrance")?.transform.x, 2);
 });
 
@@ -246,7 +246,7 @@ test("drafts saved before the Explorado interior redesign replace the coffee sho
   saveWorldLayout(old, store);
 
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   assert.equal(getWorldArea(updated).instances.find((item) => item.id === plazaBench.id)?.transform.x, 12.5);
   const upgradedCafe = getWorldArea(updated, COFFEE_SHOP_AREA_ID);
   assert.ok(upgradedCafe.instances.some((item) => item.id === "coffee.pastry-case"));
@@ -265,7 +265,7 @@ test("drafts saved before Trimble Court Artisans add the gallery, entrance, and 
   saveWorldLayout(old, store);
 
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   assert.equal(getWorldArea(updated).instances.find((item) => item.id === plazaBench.id)?.transform.x, 11.25);
   assert.ok(updated.areas.some((area) => area.id === TRIMBLE_GALLERY_AREA_ID));
   assert.ok(getWorldArea(updated).instances.some((item) => item.id === "oldtown.trimble.artisans-facade"));
@@ -287,7 +287,7 @@ test("drafts saved before the gallery crew add the shopkeeper and browsers once 
   saveWorldLayout(old, store);
 
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   const upgradedGallery = getWorldArea(updated, TRIMBLE_GALLERY_AREA_ID);
   assert.equal(upgradedGallery.instances.find((item) => item.id === pedestal.id)?.transform.x, movedX);
   assert.ok(upgradedGallery.instances.some((item) => item.id === "gallery.shopkeeper"));
@@ -306,7 +306,7 @@ test("drafts saved before the gallery masterpiece add the shrine and move the de
   saveWorldLayout(old, store);
 
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   const upgradedGallery = getWorldArea(updated, TRIMBLE_GALLERY_AREA_ID);
   assert.ok(upgradedGallery.instances.some((item) => item.id === "gallery.masterpiece"));
   assert.ok(upgradedGallery.controlLinks.some((link) => link.controllerId === "gallery.masterpiece"));
@@ -317,15 +317,15 @@ test("drafts saved before the east-plaza update add the new paving/road tiles an
   const store = memoryStore();
   const old = cloneWorldLayout(CANONICAL_WORLD_LAYOUT); old.canonicalRevision = 44;
   const plaza = getWorldArea(old);
-  plaza.instances = plaza.instances.filter((item) => item.id !== "paving-patch-mxbwy0qf" && item.id !== "street.road-tile-mxbwz4vz" && item.id !== "gameplay.goose-spawn-mxbwyi1z");
+  plaza.instances = plaza.instances.filter((item) => item.id !== "paving-patch-mxbwy0qf" && item.id !== "street.road-tile-mxbwz4vz" && item.assetId !== "gameplay.goose-spawn");
   plaza.instances.push({ id: "gameplay.goose-spawn-mxbadkjm", assetId: "gameplay.goose-spawn", label: "Goose spawn", transform: { x: -22.5, y: 0, z: 9.25, rotationY: 0 } });
   saveWorldLayout(old, store);
 
   const updated = loadWorldLayout(store);
-  assert.equal(updated.canonicalRevision, 45);
+  assert.equal(updated.canonicalRevision, 46);
   const upgradedPlaza = getWorldArea(updated);
   assert.ok(upgradedPlaza.instances.some((item) => item.id === "paving-patch-mxbwy0qf"));
   assert.ok(upgradedPlaza.instances.some((item) => item.id === "street.road-tile-mxbwz4vz"));
-  assert.ok(upgradedPlaza.instances.some((item) => item.id === "gameplay.goose-spawn-mxbwyi1z"));
+  assert.ok(upgradedPlaza.instances.some((item) => item.id === "gameplay.goose-spawn-mxc1sv9f"));
   assert.equal(upgradedPlaza.instances.filter((item) => item.assetId === "gameplay.goose-spawn").length, 1);
 });

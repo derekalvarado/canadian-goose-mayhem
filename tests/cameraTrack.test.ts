@@ -133,13 +133,7 @@ test("camera tracks survive saving and loading", () => {
   assert.deepEqual(getWorldArea(reloaded).cameraTracks, [cornerTrack]);
 });
 
-test("an older saved world gains the square's camera track, but an edited track is kept", () => {
-  const older = cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
-  delete getWorldArea(older).cameraTracks;
-  older.canonicalRevision = 19;
-  const upgraded = loadWorldLayout(memoryStorage({ [WORLD_LAYOUT_STORAGE_KEY]: serializeWorldLayout(older) }));
-  assert.ok(getWorldArea(upgraded, CENTRAL_PLAZA_AREA_ID).cameraTracks?.length);
-
+test("an older saved world keeps an edited camera track while upgrading", () => {
   const edited = cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
   getWorldArea(edited).cameraTracks = [cornerTrack];
   edited.canonicalRevision = 19;

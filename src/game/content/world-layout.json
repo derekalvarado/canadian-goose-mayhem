@@ -1,14 +1,13 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 45,
+  "canonicalRevision": 46,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
     {
       "id": "old-town-square.central-plaza",
       "label": "Old Town Square",
-      "cameraMode": "corner-swing",
       "chunks": [
         {
           "x": -1,
@@ -169,6 +168,17 @@
           }
         },
         {
+          "id": "oldtown.walnut.48",
+          "assetId": "street.road-tile",
+          "label": "Walnut Street",
+          "transform": {
+            "x": 27.25,
+            "y": 0,
+            "z": 24,
+            "rotationY": 0
+          }
+        },
+        {
           "id": "plaza.goose-fountain",
           "assetId": "plaza.goose-fountain",
           "label": "Goose fountain",
@@ -228,10 +238,10 @@
           "assetId": "oldtown.coopersmith-pub",
           "label": "CooperSmith’s Pub & Brewing",
           "transform": {
-            "x": -36.75,
+            "x": -40.25,
             "y": 0,
             "z": 14.75,
-            "rotationY": 1.5353255787892375
+            "rotationY": 1.5353255787892373
           }
         },
         {
@@ -855,11 +865,12 @@
           "assetId": "oldtown.brewery-tank",
           "label": "Brewery fermentation tank",
           "transform": {
-            "x": -18.25,
+            "x": -21.75,
             "y": 0,
-            "z": 27.75,
+            "z": 25.5,
             "rotationY": 0
-          }
+          },
+          "disableOcclusionFade": true
         },
         {
           "id": "paving-base-mueg1scb",
@@ -924,7 +935,7 @@
             "x": -4,
             "y": 0,
             "z": -24.25,
-            "rotationY": 3.141592653589793
+            "rotationY": 3.0543261909900763
           }
         },
         {
@@ -1251,7 +1262,7 @@
           "assetId": "plaza.paving-base",
           "label": "Plaza paving base",
           "transform": {
-            "x": -85,
+            "x": -86.75,
             "y": 0,
             "z": 0,
             "rotationY": 0
@@ -1405,10 +1416,10 @@
           "assetId": "oldtown.fireplace",
           "label": "Communal fireplace",
           "transform": {
-            "x": -72.25,
+            "x": -72.75,
             "y": 0,
-            "z": 4.5,
-            "rotationY": -4.440892098500626e-16
+            "z": 4.25,
+            "rotationY": 0
           }
         },
         {
@@ -1427,20 +1438,9 @@
           "assetId": "oldtown.flower-bed",
           "label": "Stone-edged flower bed",
           "transform": {
-            "x": -72.75,
+            "x": -73,
             "y": 0,
             "z": 5,
-            "rotationY": 0
-          }
-        },
-        {
-          "id": "oldtown.walnut.48",
-          "assetId": "street.road-tile",
-          "label": "Walnut Street",
-          "transform": {
-            "x": 27.25,
-            "y": 0,
-            "z": 24,
             "rotationY": 0
           }
         },
@@ -1478,17 +1478,6 @@
           }
         },
         {
-          "id": "gameplay.goose-spawn-mxbwyi1z",
-          "assetId": "gameplay.goose-spawn",
-          "label": "Goose spawn",
-          "transform": {
-            "x": 21,
-            "y": 0,
-            "z": -16.5,
-            "rotationY": 0
-          }
-        },
-        {
           "id": "street.road-tile-mxbwz4vz",
           "assetId": "street.road-tile",
           "label": "Lowered road tile",
@@ -1497,6 +1486,94 @@
             "y": 0,
             "z": -27.25,
             "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.miller-block-row-mxc1r3ey",
+          "assetId": "oldtown.miller-block-row",
+          "label": "Miller Block — five-shop row",
+          "transform": {
+            "x": -1.25,
+            "y": 0,
+            "z": 35.5,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.miller-block-row-mxc1rj9b",
+          "assetId": "oldtown.miller-block-row",
+          "label": "Miller Block — five-shop row",
+          "transform": {
+            "x": -36.5,
+            "y": 0,
+            "z": 35.5,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "gameplay.goose-spawn-mxc1sv9f",
+          "assetId": "gameplay.goose-spawn",
+          "label": "Goose spawn",
+          "transform": {
+            "x": -22,
+            "y": 0,
+            "z": 20.25,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "paving-patch-large-mxc1u2n3",
+          "assetId": "plaza.paving-patch-large",
+          "label": "Large paving patch",
+          "transform": {
+            "x": -42.75,
+            "y": 0,
+            "z": 26,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "paving-base-mxc1utzb",
+          "assetId": "plaza.paving-base",
+          "label": "Plaza paving base",
+          "transform": {
+            "x": -72.75,
+            "y": 0,
+            "z": 36,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "paving-patch-large-mxc1v2zw",
+          "assetId": "plaza.paving-patch-large",
+          "label": "Large paving patch",
+          "transform": {
+            "x": 15.25,
+            "y": 0,
+            "z": 40,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "paving-base-mxc1vg3o",
+          "assetId": "plaza.paving-base",
+          "label": "Plaza paving base",
+          "transform": {
+            "x": -14.75,
+            "y": 0,
+            "z": 50,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "oldtown.gas-meter-bank-mxc1wqxc",
+          "assetId": "oldtown.gas-meter-bank",
+          "label": "Wall-mounted gas meter bank",
+          "transform": {
+            "x": -14.25,
+            "y": 0,
+            "z": 31.5,
+            "rotationY": 3.141592653589793
           }
         }
       ],
@@ -1509,86 +1586,11 @@
           "controllerId": "oldtown.trimble.piano",
           "targetId": "oldtown.trimble.piano"
         }
-      ],
-      "cameraTracks": [
-        {
-          "id": "main",
-          "label": "Main track",
-          "points": [
-            {
-              "x": -60,
-              "y": 14,
-              "z": -18,
-              "zoom": 1
-            },
-            {
-              "x": -26.25,
-              "y": 13.5,
-              "z": -20,
-              "zoom": 1
-            },
-            {
-              "x": -22.25,
-              "y": 12.25,
-              "z": -41.75,
-              "zoom": 1
-            },
-            {
-              "x": -11.5,
-              "y": 10.75,
-              "z": -40.75,
-              "zoom": 0.95
-            },
-            {
-              "x": 12,
-              "y": 9.25,
-              "z": -32,
-              "zoom": 0.9
-            },
-            {
-              "x": 34,
-              "y": 14,
-              "z": -16,
-              "zoom": 1
-            },
-            {
-              "x": 44,
-              "y": 14,
-              "z": -4,
-              "zoom": 1.1
-            },
-            {
-              "x": 44,
-              "y": 14,
-              "z": 24,
-              "zoom": 1.1
-            }
-          ],
-          "zone": [
-            {
-              "x": -36,
-              "z": -6.75
-            },
-            {
-              "x": -20,
-              "z": -6.75
-            },
-            {
-              "x": -20,
-              "z": 9.25
-            },
-            {
-              "x": -36,
-              "z": 9.25
-            }
-          ]
-        }
       ]
     },
     {
       "id": "old-town-square.coffee-shop",
       "label": "Coffee Shop Interior",
-      "cameraMode": "fixed",
       "chunks": [
         {
           "x": -1,
@@ -1609,68 +1611,6 @@
           "x": 0,
           "z": 0,
           "playable": true
-        }
-      ],
-      "cameraTracks": [
-        {
-          "id": "kitchen",
-          "label": "Kitchen track",
-          "points": [
-            {
-              "x": 1.5,
-              "y": 11.2,
-              "z": -1.8,
-              "zoom": 1.05
-            },
-            {
-              "x": 2.2,
-              "y": 11.2,
-              "z": -4.2,
-              "zoom": 1.05
-            }
-          ],
-          "zone": [
-            {
-              "x": -9.5,
-              "z": -14.5
-            },
-            {
-              "x": 0.2,
-              "z": -14.5
-            },
-            {
-              "x": 0.2,
-              "z": -6.8
-            },
-            {
-              "x": -9.5,
-              "z": -6.8
-            }
-          ]
-        },
-        {
-          "id": "cafe",
-          "label": "Main café track",
-          "points": [
-            {
-              "x": 3.5,
-              "y": 11.8,
-              "z": 10.2,
-              "zoom": 0.92
-            },
-            {
-              "x": 9.2,
-              "y": 11.6,
-              "z": 10.2,
-              "zoom": 0.92
-            },
-            {
-              "x": 12.2,
-              "y": 11.8,
-              "z": 6.2,
-              "zoom": 0.92
-            }
-          ]
         }
       ],
       "instances": [
@@ -2344,12 +2284,73 @@
           "controllerId": "coffee.service-bell",
           "targetId": "coffee.service-bell"
         }
+      ],
+      "cameraTracks": [
+        {
+          "id": "kitchen",
+          "label": "Kitchen track",
+          "points": [
+            {
+              "x": 1.5,
+              "y": 11.2,
+              "z": -1.8,
+              "zoom": 1.05
+            },
+            {
+              "x": 2.2,
+              "y": 11.2,
+              "z": -4.2,
+              "zoom": 1.05
+            }
+          ],
+          "zone": [
+            {
+              "x": -9.5,
+              "z": -14.5
+            },
+            {
+              "x": 0.2,
+              "z": -14.5
+            },
+            {
+              "x": 0.2,
+              "z": -6.8
+            },
+            {
+              "x": -9.5,
+              "z": -6.8
+            }
+          ]
+        },
+        {
+          "id": "cafe",
+          "label": "Main café track",
+          "points": [
+            {
+              "x": 3.5,
+              "y": 11.8,
+              "z": 10.2,
+              "zoom": 0.92
+            },
+            {
+              "x": 9.2,
+              "y": 11.6,
+              "z": 10.2,
+              "zoom": 0.92
+            },
+            {
+              "x": 12.2,
+              "y": 11.8,
+              "z": 6.2,
+              "zoom": 0.92
+            }
+          ]
+        }
       ]
     },
     {
       "id": "old-town-square.trimble-gallery",
       "label": "Trimble Court Artisans",
-      "cameraMode": "fixed",
       "chunks": [
         {
           "x": -1,
@@ -2480,17 +2481,6 @@
             "x": -4.6,
             "y": 0,
             "z": -5.76,
-            "rotationY": 0
-          }
-        },
-        {
-          "id": "gallery.masterpiece",
-          "assetId": "gallery.masterpiece",
-          "label": "Prized gallery portrait",
-          "transform": {
-            "x": 2.2,
-            "y": 0,
-            "z": -5.82,
             "rotationY": 0
           }
         },
@@ -2810,6 +2800,17 @@
             "x": 4.5,
             "y": 0,
             "z": 3.25,
+            "rotationY": 0
+          }
+        },
+        {
+          "id": "gallery.masterpiece",
+          "assetId": "gallery.masterpiece",
+          "label": "Prized gallery portrait",
+          "transform": {
+            "x": 2.2,
+            "y": 0,
+            "z": -5.82,
             "rotationY": 0
           }
         }

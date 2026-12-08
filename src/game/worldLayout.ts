@@ -51,6 +51,7 @@ const GALLERY_MASTERPIECE_REVISION = 42;
 const SEARS_PLAZA_UPDATE_REVISION = 43;
 const SINGLE_GOOSE_SPAWN_REVISION = 44;
 const EAST_PLAZA_CAMERA_UPDATE_REVISION = 45;
+const CORNER_SWING_LAYOUT_REVISION = 46;
 export const PRE_REBUILD_LAYOUT_STORAGE_KEY = "goose-game-2.world-layout.before-old-town.v4";
 
 export interface WorldTransform { x: number; y: number; z: number; rotationY: number }
@@ -1315,7 +1316,7 @@ function applyEastPlazaCameraUpdate(layout: WorldLayout, store?: WorldLayoutStor
         item.transform = { ...next.transform };
       }
     }
-    const canonicalSpawn = canonicalPlaza.instances.find((item) => item.id === "gameplay.goose-spawn-mxbwyi1z");
+    const canonicalSpawn = canonicalPlaza.instances.find((item) => getWorldAsset(item.assetId)?.gameplayRole === "goose-spawn");
     if (canonicalSpawn && !plaza.instances.some((item) => item.id === canonicalSpawn.id)) {
       const oldSpawnIndex = plaza.instances.findIndex((item) => item.id === "gameplay.goose-spawn-mxbadkjm");
       if (oldSpawnIndex >= 0) {
@@ -1350,6 +1351,34 @@ function applyEastPlazaCameraUpdate(layout: WorldLayout, store?: WorldLayoutStor
   return validated;
 }
 
+/** Retires the old canonical plaza track so Old Town Square uses the corner-swinging camera, and updates the default spawn once. */
+function applyCornerSwingLayoutUpdate(layout: WorldLayout, store?: WorldLayoutStorage): WorldLayout {
+  if (layout.canonicalRevision >= CORNER_SWING_LAYOUT_REVISION) return layout;
+  const updated = cloneWorldLayout(layout);
+  const plaza = updated.areas.find((area) => area.id === CENTRAL_PLAZA_AREA_ID);
+  const canonicalPlaza = getWorldArea(CANONICAL_WORLD_LAYOUT);
+  if (plaza) {
+    const prevTrack = plaza.cameraTracks?.length === 1 && plaza.cameraTracks[0].id === "main" ? plaza.cameraTracks[0] : undefined;
+    const isOldCanonicalTrack = prevTrack !== undefined && (
+      (prevTrack.points.length === 6 && prevTrack.points[0].x === -60 && prevTrack.points[1].x === -20 && prevTrack.points[1].z === -18)
+      || (prevTrack.points.length === 8 && prevTrack.points[0].x === -60 && prevTrack.points[1].x === -26.25 && prevTrack.points[2].x === -22.25)
+    );
+    if (isOldCanonicalTrack && !canonicalPlaza.cameraTracks) delete plaza.cameraTracks;
+    const canonicalSpawn = canonicalPlaza.instances.find((item) => getWorldAsset(item.assetId)?.gameplayRole === "goose-spawn");
+    if (canonicalSpawn && !plaza.instances.some((item) => item.id === canonicalSpawn.id)) {
+      const oldSpawnIndex = plaza.instances.findIndex((item) => item.id === "gameplay.goose-spawn-mxbwyi1z");
+      if (oldSpawnIndex >= 0) plaza.instances[oldSpawnIndex] = { ...canonicalSpawn, transform: { ...canonicalSpawn.transform } };
+    }
+  }
+  updated.canonicalRevision = CORNER_SWING_LAYOUT_REVISION;
+  const validated = validateWorldLayout(updated);
+  if (store) {
+    try { store.setItem(WORLD_LAYOUT_STORAGE_KEY, serializeWorldLayout(validated)); }
+    catch (error) { console.warn("Keeping the previous world because the corner-swing layout update could not be saved", error); return layout; }
+  }
+  return validated;
+}
+
 export function loadPreviousWorldLayout(store = storage()): WorldLayout | undefined {
   try {
     const raw = store?.getItem(PRE_REBUILD_LAYOUT_STORAGE_KEY);
@@ -1363,9 +1392,9 @@ export function loadPreviousWorldLayout(store = storage()): WorldLayout | undefi
 export function loadWorldLayout(store = storage()): WorldLayout {
   try {
     const saved = store?.getItem(WORLD_LAYOUT_STORAGE_KEY);
-    if (saved) return applyEastPlazaCameraUpdate(deduplicateGooseSpawns(applySearsPlazaUpdate(addGalleryMasterpieceContent(addGalleryCrewContent(applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migrateStreetJanitor(validateWorldLayout(JSON.parse(saved))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store);
+    if (saved) return applyCornerSwingLayoutUpdate(applyEastPlazaCameraUpdate(deduplicateGooseSpawns(applySearsPlazaUpdate(addGalleryMasterpieceContent(addGalleryCrewContent(applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migrateStreetJanitor(validateWorldLayout(JSON.parse(saved))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store);
     const legacy = store?.getItem(PLAZA_LAYOUT_STORAGE_KEY);
-    return legacy ? applyEastPlazaCameraUpdate(deduplicateGooseSpawns(applySearsPlazaUpdate(addGalleryMasterpieceContent(addGalleryCrewContent(applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migratePlazaLayout(validatePlazaLayout(JSON.parse(legacy))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store) : cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
+    return legacy ? applyCornerSwingLayoutUpdate(applyEastPlazaCameraUpdate(deduplicateGooseSpawns(applySearsPlazaUpdate(addGalleryMasterpieceContent(addGalleryCrewContent(applyFountainPianoAlign(applyRotationExportFix(applyNorthPlazaRealign(applySouthRoadAlign(applyWestPlazaExpansion(attachTrimbleGalleryDoorway(applyTrimbleArchLampPolish(applyTrimbleLayoutExport(addTrimbleCourtAlleyContent(refreshTrimbleGalleryInterior(addTrimbleGalleryContent(updateCoffeeShopExploradoInterior(moveCafeEntranceNorth(setBackSouthwestRow(addMusicianContent(addTownsfolkContent(moveCoffeeShopKitchen(addCoffeeShopKitchen(rebuildCoffeeShopForChallenges(addPlazaCameraTrack(giveAriFloaties(swapCoopersmithPub(renameNorthSouthRows(addGasMeterPairContent(addBreweryTankContent(addGasMeterContent(addCoffeeShopTransitionContent(addCoffeeShopContent(polishJanitorCleanupContent(addJanitorCleanupContent(addSplashKidsContent(addGameplayContent(upgradeOldTown(migratePlazaLayout(validatePlazaLayout(JSON.parse(legacy))), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store), store) : cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
   } catch (error) {
     console.warn("Ignoring invalid saved world layout", error);
     return cloneWorldLayout(CANONICAL_WORLD_LAYOUT);
