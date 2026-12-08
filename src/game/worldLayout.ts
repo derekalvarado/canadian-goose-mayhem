@@ -1,7 +1,7 @@
 import canonicalWorldLayoutJson from "./content/world-layout.json" with { type: "json" };
 import { PLAZA_LAYOUT_STORAGE_KEY, type PlazaLayout, validatePlazaLayout } from "./plazaLayout.ts";
 import { getWorldAsset } from "./worldAssets.ts";
-import { type CameraTrack, validateCameraTracks } from "./cameraTrack.ts";
+import { type CameraBehaviorZone, type CameraMode, type CameraTrack, validateCameraBehaviorZones, validateCameraMode, validateCameraTracks } from "./cameraTrack.ts";
 
 export const WORLD_LAYOUT_SCHEMA_VERSION = 3;
 export const WORLD_LAYOUT_STORAGE_KEY = "goose-game-2.world-layout.v1";
@@ -58,7 +58,12 @@ export interface WorldPoint { x: number; y: number; z: number }
 export interface WorldInstance { id: string; assetId: string; label: string; transform: WorldTransform; disableOcclusionFade?: boolean }
 export interface WorldChunk { x: number; z: number; playable: boolean }
 export interface WorldControlLink { controllerId: string; targetId: string }
-export interface WorldArea { id: string; label: string; chunks: WorldChunk[]; instances: WorldInstance[]; controlLinks: WorldControlLink[]; cameraTracks?: CameraTrack[] }
+export interface WorldArea { id: string; label: string; chunks: WorldChunk[]; instances: WorldInstance[]; controlLinks: WorldControlLink[]; cameraMode?: CameraMode; cameraTracks?: CameraTrack[]; cameraZones?: CameraBehaviorZone[] }
+
+export function resolveAreaCameraMode(area: Pick<WorldArea, "id" | "cameraMode">): CameraMode {
+  if (area.cameraMode) return area.cameraMode;
+  return area.id === COFFEE_SHOP_AREA_ID || area.id === TRIMBLE_GALLERY_AREA_ID ? "fixed" : "corner-swing";
+}
 export interface WorldAreaTransition {
   id: string;
   fromAreaId: string;
@@ -133,8 +138,19 @@ export function validateWorldLayout(value: unknown): WorldLayout {
       return [{ controllerId, targetId }];
     });
     const chunks = sourceSchema === 1 ? legacyChunks(instances, id === CENTRAL_PLAZA_AREA_ID) : validateChunks(candidate.chunks, id);
+    const cameraMode = validateCameraMode(candidate.cameraMode, `${id}.cameraMode`);
     const cameraTracks = validateCameraTracks(candidate.cameraTracks, candidate.cameraTrack, `${id}.cameraTracks`);
-    return { id, label: cleanLabel(candidate.label, `${id}.label`), chunks, instances, controlLinks, ...(cameraTracks ? { cameraTracks } : {}) };
+    const cameraZones = validateCameraBehaviorZones(candidate.cameraZones, `${id}.cameraZones`);
+    return {
+      id,
+      label: cleanLabel(candidate.label, `${id}.label`),
+      chunks,
+      instances,
+      controlLinks,
+      ...(cameraMode ? { cameraMode } : {}),
+      ...(cameraTracks ? { cameraTracks } : {}),
+      ...(cameraZones ? { cameraZones } : {}),
+    };
   });
   if (!areaIds.has(CENTRAL_PLAZA_AREA_ID)) throw new Error("World must contain the central plaza area");
   const rawTransitions = value.transitions ?? [];

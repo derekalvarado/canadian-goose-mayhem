@@ -3,7 +3,7 @@
 // zone covers everywhere else. Switching glides the camera from where it was to
 // the new track instead of cutting. Renderer-independent so it can be tested.
 
-import { CAMERA_TRACK_MAX_REACH, CameraTrackRider, limitCameraReach, SampledCameraTrack, type CameraTrack, type CameraTrackSample, type CameraZonePoint } from "./cameraTrack.ts";
+import { CAMERA_TRACK_MAX_REACH, CameraTrackRider, limitCameraReach, SampledCameraTrack, type CameraBehaviorZone, type CameraMode, type CameraTrack, type CameraTrackSample, type CameraZonePoint } from "./cameraTrack.ts";
 
 // Once inside a zone, the goose must get this far outside it before the camera lets go,
 // so pacing along a zone edge does not flick between tracks.
@@ -40,20 +40,22 @@ export function fallbackCameraTrack(tracks: readonly CameraTrack[]): CameraTrack
 /**
  * Which track a goose at (x, z) should use. The current track is kept while the
  * goose stays inside (or just outside) its zone; otherwise the first zone the
- * goose is in wins, then the zone-less track. With neither, the current one stays.
+ * goose is in wins, then the zone-less track. With neither, undefined is
+ * returned so the automatic corner-swinging follow camera takes over.
  */
 export function chooseCameraTrack(tracks: readonly CameraTrack[], x: number, z: number, currentId?: string): CameraTrack | undefined {
   const current = tracks.find((track) => track.id === currentId);
   if (current?.zone && distanceOutsideZone(current.zone, x, z) <= CAMERA_ZONE_EXIT_MARGIN) return current;
-  return tracks.find((track) => track.zone && pointInZone(track.zone, x, z)) ?? fallbackCameraTrack(tracks) ?? current ?? tracks[0];
+  return tracks.find((track) => track.zone && pointInZone(track.zone, x, z)) ?? fallbackCameraTrack(tracks);
 }
 
 function smoothstep(t: number): number { const clamped = Math.min(1, Math.max(0, t)); return clamped * clamped * (3 - 2 * clamped); }
 
-/** Rides whichever track the goose's position calls for, gliding between them on a change. */
+/** Rides whichever track the goose's position calls for, gliding between tracks and the automatic follow camera. */
 export class CameraTrackDirector {
   private readonly tracks: readonly CameraTrack[];
   private readonly riders = new Map<string, CameraTrackRider>();
+  private initialized = false;
   private activeId?: string;
   private last?: CameraTrackSample;
   private blend?: { from: CameraTrackSample; elapsed: number };
@@ -66,16 +68,28 @@ export class CameraTrackDirector {
   get activeTrackId(): string | undefined { return this.activeId; }
   get blending(): boolean { return this.blend !== undefined; }
 
-  update(focusX: number, focusZ: number, delta: number, response: number, blendSeconds = CAMERA_TRACK_BLEND_SECONDS): CameraTrackSample {
-    if (this.activeId === undefined || !this.last) return this.snap(focusX, focusZ);
+  update(
+    focusX: number,
+    focusZ: number,
+    delta: number,
+    response: number,
+    blendSeconds = CAMERA_TRACK_BLEND_SECONDS,
+    fallback?: (leavingTrack?: CameraTrackSample) => CameraTrackSample,
+  ): CameraTrackSample {
+    if (!this.initialized || !this.last) return this.snap(focusX, focusZ, fallback ? () => fallback() : undefined);
     const next = chooseCameraTrack(this.tracks, focusX, focusZ, this.activeId);
-    if (next && next.id !== this.activeId) {
+    const nextId = next?.id;
+    let leavingTrack: CameraTrackSample | undefined;
+    if (nextId !== this.activeId) {
       // Glide from wherever the camera is right now, even if it was mid-glide already.
+      if (this.activeId !== undefined && nextId === undefined) leavingTrack = this.last;
       this.blend = { from: this.last, elapsed: 0 };
-      this.activeId = next.id;
-      this.riders.get(next.id)?.snap(focusX, focusZ);
+      this.activeId = nextId;
+      if (nextId !== undefined) this.riders.get(nextId)?.snap(focusX, focusZ);
     }
-    const target = this.riders.get(this.activeId)?.update(focusX, focusZ, delta, response) ?? this.last;
+    const target = this.activeId !== undefined
+      ? (this.riders.get(this.activeId)?.update(focusX, focusZ, delta, response) ?? this.last)
+      : (fallback?.(leavingTrack) ?? this.last);
     let pose = target;
     if (this.blend) {
       this.blend.elapsed += delta;
@@ -88,11 +102,12 @@ export class CameraTrackDirector {
     return pose;
   }
 
-  /** Jump straight to the right track and spot, e.g. when entering an area. */
-  snap(focusX: number, focusZ: number): CameraTrackSample {
+  /** Jump straight to the right track (or automatic follow camera) and spot, e.g. when entering an area. */
+  snap(focusX: number, focusZ: number, fallback?: () => CameraTrackSample): CameraTrackSample {
     const track = chooseCameraTrack(this.tracks, focusX, focusZ);
+    this.initialized = true;
     this.activeId = track?.id; this.blend = undefined;
-    this.last = (track && this.riders.get(track.id)?.snap(focusX, focusZ)) ?? { x: focusX, y: 10, z: focusZ - 10, zoom: 1 };
+    this.last = (track ? this.riders.get(track.id)?.snap(focusX, focusZ) : fallback?.()) ?? { x: focusX, y: 10, z: focusZ - 10, zoom: 1 };
     return this.last;
   }
 }
@@ -104,4 +119,45 @@ export function cameraDirectorPose(tracks: readonly CameraTrack[], focus: { x: n
   const sampled = new SampledCameraTrack(track);
   const sample = sampled.sampleAt(sampled.nearestDistance(focus.x, focus.z));
   return { track, pose: { ...limitCameraReach(sample, focus, CAMERA_TRACK_MAX_REACH), zoom: sample.zoom } };
+}
+
+/**
+ * Which behavior-only camera zone applies at (x, z), keeping the current zone
+ * within CAMERA_ZONE_EXIT_MARGIN so pacing along a border does not flicker.
+ */
+export function chooseCameraBehaviorZone(
+  zones: readonly CameraBehaviorZone[],
+  x: number,
+  z: number,
+  currentId?: string,
+): CameraBehaviorZone | undefined {
+  const current = zones.find((entry) => entry.id === currentId);
+  if (current && distanceOutsideZone(current.zone, x, z) <= CAMERA_ZONE_EXIT_MARGIN) return current;
+  return zones.find((entry) => pointInZone(entry.zone, x, z));
+}
+
+/** Tracks which behavior zone (or area default mode) governs the automatic camera. */
+export class CameraModeDirector {
+  private readonly zones: readonly CameraBehaviorZone[];
+  private readonly defaultMode: CameraMode;
+  private activeZoneId?: string;
+
+  constructor(defaultMode: CameraMode, zones: readonly CameraBehaviorZone[] = []) {
+    this.defaultMode = defaultMode;
+    this.zones = zones;
+  }
+
+  get zoneId(): string | undefined { return this.activeZoneId; }
+
+  update(x: number, z: number): CameraMode {
+    const zone = chooseCameraBehaviorZone(this.zones, x, z, this.activeZoneId);
+    this.activeZoneId = zone?.id;
+    return zone?.mode ?? this.defaultMode;
+  }
+
+  snap(x: number, z: number): CameraMode {
+    const zone = chooseCameraBehaviorZone(this.zones, x, z);
+    this.activeZoneId = zone?.id;
+    return zone?.mode ?? this.defaultMode;
+  }
 }

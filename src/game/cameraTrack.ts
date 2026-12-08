@@ -3,8 +3,21 @@
 // the spot nearest the goose and looks at it, so bends in the track swing the
 // view around corners. This module is renderer-independent so it can be tested.
 
+export type CameraMode = "corner-swing" | "follow-behind" | "fixed";
+export const CAMERA_MODES: readonly CameraMode[] = ["corner-swing", "follow-behind", "fixed"];
+export const CAMERA_MODE_LABELS: Record<CameraMode, string> = {
+  "corner-swing": "Corner-swinging",
+  "follow-behind": "Follow behind",
+  fixed: "Fixed angle",
+};
+
 export interface CameraTrackPoint { x: number; y: number; z: number; zoom: number }
 export interface CameraZonePoint { x: number; z: number }
+/**
+ * A behavior-only ground zone: switches the automatic camera mode while the
+ * goose is inside it, without needing hand-placed sky track points.
+ */
+export interface CameraBehaviorZone { id: string; label: string; mode: CameraMode; zone: CameraZonePoint[] }
 /**
  * A track with a zone is used while the goose stands inside that zone (drawn on
  * the ground); a track without one covers everywhere else in the area.
@@ -13,8 +26,8 @@ export interface CameraTrack { id: string; label: string; points: CameraTrackPoi
 export interface CameraTrackSample { x: number; y: number; z: number; zoom: number }
 
 export const CAMERA_BASE_FOV = 38;
-// Extra zoom on top of every camera (follow and tracks): play is framed 50% closer.
-export const CAMERA_PLAY_ZOOM = 1.5;
+// Extra zoom on top of every camera (follow and tracks): zoomed out 25% from the earlier 1.5x framing.
+export const CAMERA_PLAY_ZOOM = 1.125;
 // The camera aims this far above the goose's feet.
 export const CAMERA_FOCUS_HEIGHT = 0.55;
 // On a track, how far (horizontally) the camera may sit from the goose before leaning in.
@@ -78,6 +91,36 @@ export function validateCameraTracks(value: unknown, legacy: unknown, path: stri
     return [track];
   });
   return tracks.length ? tracks : undefined;
+}
+
+export function validateCameraMode(value: unknown, path: string): CameraMode | undefined {
+  if (value === undefined) return undefined;
+  if (value === "corner-swing" || value === "follow-behind" || value === "fixed") return value;
+  throw new Error(`${path} must be one of: ${CAMERA_MODES.join(", ")}`);
+}
+
+export function validateCameraBehaviorZones(value: unknown, path: string): CameraBehaviorZone[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) throw new Error(`${path} must be an array`);
+  const ids = new Set<string>();
+  const zones: CameraBehaviorZone[] = [];
+  for (let index = 0; index < value.length; index += 1) {
+    const entry = value[index];
+    const entryPath = `${path}[${index}]`;
+    if (!record(entry)) throw new Error(`${entryPath} must be an object`);
+    let id = typeof entry.id === "string" && entry.id.trim() ? entry.id.trim() : `zone-${index + 1}`;
+    while (ids.has(id)) id = `${id}-${index + 1}`;
+    ids.add(id);
+    const label = typeof entry.label === "string" && entry.label.trim() ? entry.label.trim().slice(0, 60) : `Mode zone ${index + 1}`;
+    const mode = validateCameraMode(entry.mode, `${entryPath}.mode`) ?? "fixed";
+    if (!Array.isArray(entry.zone)) throw new Error(`${entryPath}.zone must be an array`);
+    const corners = entry.zone.map((corner, cornerIndex) => {
+      if (!record(corner)) throw new Error(`${entryPath}.zone[${cornerIndex}] must be an object`);
+      return { x: finite(corner.x, `${entryPath}.zone[${cornerIndex}].x`), z: finite(corner.z, `${entryPath}.zone[${cornerIndex}].z`) };
+    });
+    if (corners.length >= 3) zones.push({ id, label, mode, zone: corners });
+  }
+  return zones.length ? zones : undefined;
 }
 
 function catmullRom(p0: number, p1: number, p2: number, p3: number, t: number): number {

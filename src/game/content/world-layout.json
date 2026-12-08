@@ -8,6 +8,7 @@
     {
       "id": "old-town-square.central-plaza",
       "label": "Old Town Square",
+      "cameraMode": "corner-swing",
       "chunks": [
         {
           "x": -1,
@@ -1587,6 +1588,7 @@
     {
       "id": "old-town-square.coffee-shop",
       "label": "Coffee Shop Interior",
+      "cameraMode": "fixed",
       "chunks": [
         {
           "x": -1,
@@ -2347,6 +2349,7 @@
     {
       "id": "old-town-square.trimble-gallery",
       "label": "Trimble Court Artisans",
+      "cameraMode": "fixed",
       "chunks": [
         {
           "x": -1,

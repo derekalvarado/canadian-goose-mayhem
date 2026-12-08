@@ -96,7 +96,7 @@ if (!canvas || !loadingScreen || !errorPanel || !errorDetail || !retryButton) {
 try {
   const params = new URLSearchParams(location.search);
   const returnEditButton = document.querySelector<HTMLAnchorElement>("#return-edit-button");
-  if (returnEditButton && params.has("fromEdit") && !params.has("edit")) {
+  if (returnEditButton && (params.has("fromEdit") || params.has("dev") || import.meta.env.DEV) && !params.has("edit")) {
     returnEditButton.href = `${location.pathname}?edit`;
     returnEditButton.hidden = false;
   }

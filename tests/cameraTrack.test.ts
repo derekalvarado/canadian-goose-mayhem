@@ -187,7 +187,7 @@ const alleyTrack: CameraTrack = { id: "alley", label: "Alley", points: [{ x: 20,
 test("inside a zone the camera uses that zone's track, elsewhere the track without a zone", () => {
   assert.equal(chooseCameraTrack([mainTrack, alleyTrack], 5, 5)?.id, "alley");
   assert.equal(chooseCameraTrack([mainTrack, alleyTrack], -20, 5)?.id, "main");
-  assert.equal(chooseCameraTrack([alleyTrack], -20, 5, "alley")?.id, "alley", "with no track covering everywhere else, the camera stays put");
+  assert.equal(chooseCameraTrack([alleyTrack], -20, 5, "alley"), undefined, "with no track covering everywhere else, the automatic follow camera takes over");
 });
 
 test("stepping just over a zone's edge does not flick the camera back", () => {

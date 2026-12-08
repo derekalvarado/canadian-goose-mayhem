@@ -10,12 +10,13 @@ import { GameAudio } from "./GameAudio";
 import { Simulation, FIXED_STEP, HURRY_SPEED, WALK_SPEED, type GameplayEvent, type PlayerCommand, type WorldSnapshot } from "./simulation/Simulation";
 import { PALETTE } from "./palette";
 import { WorldEditor } from "./WorldEditor";
-import { COFFEE_SHOP_AREA_ID, getWorldArea, loadWorldLayout, resolveStartAreaId, TRIMBLE_GALLERY_AREA_ID } from "./worldLayout";
+import { COFFEE_SHOP_AREA_ID, getWorldArea, loadWorldLayout, resolveAreaCameraMode, resolveStartAreaId, TRIMBLE_GALLERY_AREA_ID } from "./worldLayout";
 import { createWorldRules } from "./worldLevel";
 import { GooseOcclusionFader } from "./GooseOcclusionFader";
 import { toonMaterial, STORYBOOK_LIGHTING } from "./toonMaterial";
-import { CAMERA_BASE_FOV, CAMERA_FOCUS_HEIGHT, CAMERA_PLAY_ZOOM, CAMERA_TRACK_MAX_REACH, limitCameraReach } from "./cameraTrack";
-import { CAMERA_TRACK_BLEND_SECONDS, CameraTrackDirector } from "./cameraDirector";
+import { CAMERA_BASE_FOV, CAMERA_FOCUS_HEIGHT, CAMERA_PLAY_ZOOM, CAMERA_TRACK_MAX_REACH, limitCameraReach, type CameraTrackSample } from "./cameraTrack";
+import { CAMERA_TRACK_BLEND_SECONDS, CameraModeDirector, CameraTrackDirector } from "./cameraDirector";
+import { CameraCornerOrbit, type OrbitPoint } from "./cameraOrbit";
 import { SubjectFraming } from "./cameraFraming";
 import { ControlHeadingLock } from "./controlHeading";
 import { LEVEL_NAMES } from "./challenges";
@@ -129,8 +130,12 @@ export class Game {
   private readonly controlHeading2 = new ControlHeadingLock();
   private readonly framing = new SubjectFraming();
   private cameraTrack?: CameraTrackDirector;
+  private cameraModeDirector = new CameraModeDirector("corner-swing");
   // Equal ground axes give a 45° diagonal; √2 vertical keeps a 45° downward pitch.
-  private readonly cameraOffset = new THREE.Vector3();
+  private cameraOrbit = new CameraCornerOrbit((-3 * Math.PI) / 4, CAMERA_AXIS_OFFSET * Math.SQRT2, CAMERA_AXIS_OFFSET * Math.SQRT2);
+  private readonly cameraRaycaster = new THREE.Raycaster();
+  private readonly cameraProbeOrigin = new THREE.Vector3();
+  private readonly cameraProbeDirection = new THREE.Vector3();
   private readonly cameraFocus = new THREE.Vector3();
   private readonly desiredCameraFocus = new THREE.Vector3();
   private readonly controlsCard = requireElement<HTMLElement>("#controls-card");
@@ -312,6 +317,10 @@ export class Game {
 
   private useAreaCameraTrack(): void {
     this.updateSceneBackdrop();
+    const reversed = this.worldArea.id === COFFEE_SHOP_AREA_ID || this.worldArea.id === TRIMBLE_GALLERY_AREA_ID;
+    const defaultYaw = reversed ? Math.PI / 4 : (-3 * Math.PI) / 4;
+    this.cameraOrbit = new CameraCornerOrbit(defaultYaw, CAMERA_AXIS_OFFSET * Math.SQRT2, CAMERA_AXIS_OFFSET * Math.SQRT2);
+    this.cameraModeDirector = new CameraModeDirector(resolveAreaCameraMode(this.worldArea), this.worldArea.cameraZones ?? []);
     const tracks = this.worldArea.cameraTracks;
     this.cameraTrack = tracks?.length ? new CameraTrackDirector(tracks) : undefined;
     if (!this.cameraTrack) this.setCameraZoom(1);
@@ -830,11 +839,44 @@ export class Game {
     this.setDesiredCameraFocus(leadSeconds);
     const cameraDamping = 1 - Math.exp(-(this.reducedMotion ? 12 : 6.3) * delta);
     this.cameraFocus.lerp(this.desiredCameraFocus, cameraDamping);
+    const mode = this.cameraModeDirector.update(this.cameraFocus.x, this.cameraFocus.z);
+    const second = this.localMultiplayer ? this.simulation.secondaryPlayer : undefined;
+    const guestView = this.onlineRole === "guest";
+    const moveVelocity = guestView
+      ? this.velocity2
+      : second
+      ? { x: (this.velocity.x + this.velocity2.x) * 0.5, z: (this.velocity.z + this.velocity2.z) * 0.5 }
+      : this.velocity;
+    const orbitFallback = (leavingTrack?: CameraTrackSample): CameraTrackSample => {
+      if (leavingTrack) {
+        this.cameraOrbit.setYaw(Math.atan2(leavingTrack.x - this.cameraFocus.x, leavingTrack.z - this.cameraFocus.z));
+      }
+      this.world.updateWorldMatrix(true, true);
+      const pose = this.cameraOrbit.update(
+        this.cameraFocus,
+        delta,
+        this.isCameraSightlineBlocked,
+        this.reducedMotion ? 8 : undefined,
+        this.reducedMotion ? 4 : undefined,
+        mode,
+        moveVelocity,
+      );
+      return { x: pose.x, y: pose.y, z: pose.z, zoom: 1 };
+    };
     if (this.cameraTrack) {
-      const sample = this.cameraTrack.update(this.cameraFocus.x, this.cameraFocus.z, delta, this.reducedMotion ? 12 : CAMERA_TRACK_RESPONSE, this.reducedMotion ? 0.35 : CAMERA_TRACK_BLEND_SECONDS);
+      const sample = this.cameraTrack.update(
+        this.cameraFocus.x,
+        this.cameraFocus.z,
+        delta,
+        this.reducedMotion ? 12 : CAMERA_TRACK_RESPONSE,
+        this.reducedMotion ? 0.35 : CAMERA_TRACK_BLEND_SECONDS,
+        orbitFallback,
+      );
       this.placeCameraOnTrack(sample);
     } else {
-      this.camera.position.copy(this.cameraFocus).add(this.getCameraOffset());
+      const sample = orbitFallback();
+      this.camera.position.set(sample.x, sample.y, sample.z);
+      this.setCameraZoom(sample.zoom);
     }
     this.camera.lookAt(this.cameraFocus);
   }
@@ -842,8 +884,19 @@ export class Game {
   private snapCameraToGoose(): void {
     this.setDesiredCameraFocus(0);
     this.cameraFocus.copy(this.desiredCameraFocus);
-    if (this.cameraTrack) this.placeCameraOnTrack(this.cameraTrack.snap(this.cameraFocus.x, this.cameraFocus.z));
-    else this.camera.position.copy(this.cameraFocus).add(this.getCameraOffset());
+    const mode = this.cameraModeDirector.snap(this.cameraFocus.x, this.cameraFocus.z);
+    const orbitSnap = (): CameraTrackSample => {
+      this.world.updateWorldMatrix(true, true);
+      const pose = this.cameraOrbit.snap(this.cameraFocus, this.isCameraSightlineBlocked, mode);
+      return { x: pose.x, y: pose.y, z: pose.z, zoom: 1 };
+    };
+    if (this.cameraTrack) {
+      this.placeCameraOnTrack(this.cameraTrack.snap(this.cameraFocus.x, this.cameraFocus.z, orbitSnap));
+    } else {
+      const sample = orbitSnap();
+      this.camera.position.set(sample.x, sample.y, sample.z);
+      this.setCameraZoom(sample.zoom);
+    }
     this.camera.lookAt(this.cameraFocus);
   }
 
@@ -884,15 +937,31 @@ export class Game {
     this.camera.updateProjectionMatrix();
   }
 
-  private getCameraOffset(): THREE.Vector3 {
-    const reversed = this.worldArea.id === COFFEE_SHOP_AREA_ID || this.worldArea.id === TRIMBLE_GALLERY_AREA_ID;
-    this.cameraOffset.set(
-      reversed ? CAMERA_AXIS_OFFSET : -CAMERA_AXIS_OFFSET,
-      CAMERA_AXIS_OFFSET * Math.SQRT2,
-      reversed ? CAMERA_AXIS_OFFSET : -CAMERA_AXIS_OFFSET,
-    );
-    return this.cameraOffset;
-  }
+  private readonly isCameraSightlineBlocked = (camera: OrbitPoint, focus: OrbitPoint): boolean => {
+    const meshes = this.world.occlusionFadeGroups.meshesForRaycast();
+    if (meshes.length === 0) return false;
+    const dx = focus.x - camera.x;
+    const dy = focus.y - camera.y;
+    const dz = focus.z - camera.z;
+    const distance = Math.hypot(dx, dy, dz);
+    if (distance <= 0.4) return false;
+
+    const inv = 1 / distance;
+    this.cameraProbeOrigin.set(camera.x, camera.y, camera.z);
+    this.cameraProbeDirection.set(dx * inv, dy * inv, dz * inv);
+    this.cameraRaycaster.near = 0.05;
+    this.cameraRaycaster.far = distance - 0.35;
+    this.cameraRaycaster.set(this.cameraProbeOrigin, this.cameraProbeDirection);
+    if (this.cameraRaycaster.intersectObjects(meshes, false).length > 0) return true;
+
+    // Also probe from focus toward camera so candidate positions inside a building are caught.
+    this.cameraProbeOrigin.set(focus.x, focus.y, focus.z);
+    this.cameraProbeDirection.negate();
+    this.cameraRaycaster.near = 0.35;
+    this.cameraRaycaster.far = distance - 0.05;
+    this.cameraRaycaster.set(this.cameraProbeOrigin, this.cameraProbeDirection);
+    return this.cameraRaycaster.intersectObjects(meshes, false).length > 0;
+  };
 
   private syncPlayerView(): void {
     const player = this.simulation.player;
