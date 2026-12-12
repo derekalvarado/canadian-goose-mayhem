@@ -208,4 +208,143 @@ export const JANITOR_FURIOUS_STOMP: WalkStyle = {
 /** Chasing the goose: the furious stomp with quicker legs, same stride. */
 export const JANITOR_CHASE: WalkStyle = paced(JANITOR_FURIOUS_STOMP, 3 / JANITOR_FURIOUS_STOMP.speed);
 
+type SlipBeat = { t: number; move?: Vec3; rot?: Partial<Record<BoneName, Vec3>> };
+
+const SLIP_BONES: readonly BoneName[] = [
+  "hips", "spine", "chest", "neck", "head",
+  "left_shoulder", "left_elbow", "left_wrist",
+  "right_shoulder", "right_elbow", "right_wrist",
+  "left_hip", "left_knee", "left_ankle",
+  "right_hip", "right_knee", "right_ankle",
+];
+
+function sampleSlipBeats(p: number, beats: readonly SlipBeat[]): Pose {
+  let a = beats[0];
+  let b = beats[beats.length - 1];
+  for (let i = 0; i < beats.length - 1; i += 1) {
+    if (p >= beats[i].t && p <= beats[i + 1].t) {
+      a = beats[i];
+      b = beats[i + 1];
+      break;
+    }
+  }
+  const span = Math.max(1e-5, b.t - a.t);
+  const u = Math.min(1, Math.max(0, (p - a.t) / span));
+  const s = u * u * (3 - 2 * u);
+  const lerp3 = (v0: Vec3 = [0, 0, 0], v1: Vec3 = [0, 0, 0]): Vec3 => [
+    v0[0] + (v1[0] - v0[0]) * s,
+    v0[1] + (v1[1] - v0[1]) * s,
+    v0[2] + (v1[2] - v0[2]) * s,
+  ];
+  const rot: Partial<Record<BoneName, Vec3>> = {};
+  for (const bone of SLIP_BONES) {
+    const v = lerp3(a.rot?.[bone], b.rot?.[bone]);
+    if (bone.endsWith("_knee")) v[0] = Math.min(0, v[0]);
+    if (bone.endsWith("_elbow")) v[0] = Math.max(0, v[0]);
+    rot[bone] = v;
+  }
+  return { move: { hips: lerp3(a.move, b.move) }, rot };
+}
+
+/**
+ * Grounded, weighty banana-peel slip: front boot shoots out, back knee buckles
+ * as gravity drops him straight onto his butt with palms catching behind, a
+ * brief dazed sit rubbing his head, then an asymmetric push-off back to his feet.
+ */
+export function slipClip(name: string, bind: ReadonlyMap<string, THREE.Vector3>): THREE.AnimationClip {
+  const beats: readonly SlipBeat[] = [
+    // 0.00: Mid-stride just before contact.
+    { t: 0.0, move: [0, 0, 0], rot: {
+      left_shoulder: [0.08, 0, -0.14], left_elbow: [0.24, 0, 0],
+      right_shoulder: [0.08, 0, 0.14], right_elbow: [0.24, 0, 0],
+    } },
+    // 0.08: Front right boot shoots forward on the peel, back knee buckles, arms fling wide for balance.
+    { t: 0.08, move: [0.02, -0.07, -0.03], rot: {
+      hips: [0.34, -0.12, 0.08], spine: [0.2, 0.08, -0.05], chest: [0.16, 0.1, -0.04],
+      neck: [-0.22, 0, 0], head: [-0.2, -0.08, 0],
+      left_shoulder: [1.35, 0, -0.82], left_elbow: [0.48, 0, 0],
+      right_shoulder: [1.65, 0, 0.92], right_elbow: [0.38, 0, 0],
+      left_hip: [0.36, 0, -0.1], left_knee: [-0.72, 0, 0], left_ankle: [0.26, 0, 0],
+      right_hip: [1.38, -0.08, 0.12], right_knee: [-0.08, 0, 0], right_ankle: [0.42, 0, 0],
+    } },
+    // 0.16: Falling backward under gravity — hips dropping fast, arms whipping back to break the fall.
+    { t: 0.16, move: [0.03, -0.36, 0.12], rot: {
+      hips: [0.56, -0.1, 0.05], spine: [0.18, 0.06, 0], chest: [0.14, 0.06, 0],
+      neck: [-0.28, 0, 0], head: [-0.32, 0, 0],
+      left_shoulder: [-0.32, 0, -0.78], left_elbow: [0.32, 0, 0],
+      right_shoulder: [-0.22, 0, 0.84], right_elbow: [0.36, 0, 0],
+      left_hip: [1.18, 0.12, -0.16], left_knee: [-0.34, 0, 0], left_ankle: [0.34, 0, 0],
+      right_hip: [1.56, -0.14, 0.16], right_knee: [-0.12, 0, 0], right_ankle: [0.48, 0, 0],
+    } },
+    // 0.22: Heavy butt impact — spine compresses forward, palms slap the ground behind, heels lift briefly.
+    { t: 0.22, move: [0.02, -0.7, 0.26], rot: {
+      hips: [0.26, -0.06, 0.03], spine: [-0.14, 0.04, 0], chest: [-0.1, 0.04, 0],
+      neck: [-0.24, 0, 0], head: [-0.38, 0, 0],
+      left_shoulder: [-0.52, 0, -0.38], left_elbow: [0.26, 0, 0], left_wrist: [-0.45, 0, 0],
+      right_shoulder: [-0.48, 0, 0.42], right_elbow: [0.28, 0, 0], right_wrist: [-0.45, 0, 0],
+      left_hip: [1.48, 0.16, -0.18], left_knee: [-0.16, 0, 0], left_ankle: [0.38, 0, 0],
+      right_hip: [1.54, -0.18, 0.18], right_knee: [-0.14, 0, 0], right_ankle: [0.42, 0, 0],
+    } },
+    // 0.28: Subtle heavy recoil settle — boots drop onto heels, shoulders hunch from the jolt.
+    { t: 0.28, move: [0.01, -0.66, 0.28], rot: {
+      hips: [0.2, -0.04, 0], spine: [-0.04, 0, 0], chest: [-0.04, 0, 0],
+      neck: [-0.08, 0, 0], head: [-0.06, 0, 0],
+      left_shoulder: [-0.46, 0, -0.34], left_elbow: [0.22, 0, 0], left_wrist: [-0.4, 0, 0],
+      right_shoulder: [-0.42, 0, 0.36], right_elbow: [0.26, 0, 0], right_wrist: [-0.35, 0, 0],
+      left_hip: [1.4, 0.16, -0.16], left_knee: [-0.22, 0, 0], left_ankle: [0.28, 0, 0],
+      right_hip: [1.44, -0.16, 0.16], right_knee: [-0.26, 0, 0], right_ankle: [0.28, 0, 0],
+    } },
+    // 0.42: Sitting flat on his butt — propped on left hand while right hand rubs his bumped head, asymmetric legs.
+    { t: 0.42, move: [0, -0.68, 0.27], rot: {
+      hips: [0.16, 0.04, -0.03], spine: [-0.14, -0.04, 0.03], chest: [-0.1, -0.05, 0.03],
+      neck: [0.02, 0.2, 0.06], head: [-0.12, 0.32, 0.08],
+      left_shoulder: [-0.46, 0, -0.32], left_elbow: [0.2, 0, 0], left_wrist: [-0.4, 0, 0],
+      right_shoulder: [1.4, 0.82, 0.92], right_elbow: [1.42, 0, 0], right_wrist: [0.15, 0, -0.2],
+      left_hip: [1.44, 0.15, -0.15], left_knee: [-0.2, 0, 0], left_ankle: [0.26, 0, 0],
+      right_hip: [1.5, -0.14, 0.14], right_knee: [-0.42, 0, 0], right_ankle: [0.18, 0, 0],
+    } },
+    // 0.56: Shakes his head right, glaring toward the ground before pushing back up.
+    { t: 0.56, move: [0, -0.68, 0.26], rot: {
+      hips: [0.14, -0.04, 0.02], spine: [-0.18, 0.04, -0.02], chest: [-0.12, 0.05, -0.02],
+      neck: [-0.02, -0.22, -0.05], head: [-0.16, -0.34, -0.06],
+      left_shoulder: [-0.42, 0, -0.32], left_elbow: [0.24, 0, 0], left_wrist: [-0.35, 0, 0],
+      right_shoulder: [1.32, 0.72, 0.82], right_elbow: [1.32, 0, 0], right_wrist: [0.08, 0, -0.15],
+      left_hip: [1.44, 0.14, -0.14], left_knee: [-0.24, 0, 0], left_ankle: [0.24, 0, 0],
+      right_hip: [1.48, -0.12, 0.12], right_knee: [-0.52, 0, 0], right_ankle: [0.16, 0, 0],
+    } },
+    // 0.69: Shifts weight forward — tucks right foot under, presses left palm behind, leans torso over knees.
+    { t: 0.69, move: [-0.04, -0.27, 0.12], rot: {
+      hips: [-0.06, -0.08, 0.05], spine: [-0.36, 0.06, -0.04], chest: [-0.22, 0.06, 0],
+      neck: [0.22, 0, 0], head: [0.18, 0, 0],
+      left_shoulder: [-0.22, 0, -0.36], left_elbow: [0.35, 0, 0],
+      right_shoulder: [0.68, 0, 0.28], right_elbow: [0.58, 0, 0],
+      left_hip: [1.18, 0.08, -0.12], left_knee: [-1.18, 0, 0], left_ankle: [0.24, 0, 0],
+      right_hip: [1.15, -0.06, 0.1], right_knee: [-1.45, 0, 0], right_ankle: [0.32, 0, 0],
+    } },
+    // 0.81: Deep effortful crouch — both boots planted flat, right hand pushing off knee to heave upright.
+    { t: 0.81, move: [0, -0.13, 0.04], rot: {
+      hips: [-0.08, 0, 0], spine: [-0.34, 0, 0], chest: [-0.18, 0, 0],
+      neck: [0.24, 0, 0], head: [0.18, 0, 0],
+      left_shoulder: [0.38, 0, -0.32], left_elbow: [0.46, 0, 0],
+      right_shoulder: [0.56, 0, 0.24], right_elbow: [0.48, 0, 0],
+      left_hip: [0.85, 0, -0.06], left_knee: [-1.14, 0, 0], left_ankle: [0.3, 0, 0],
+      right_hip: [0.78, 0, 0.06], right_knee: [-1.04, 0, 0], right_ankle: [0.28, 0, 0],
+    } },
+    // 0.92: Nearly standing, uncurling back upright.
+    { t: 0.92, move: [0, -0.05, 0.01], rot: {
+      hips: [-0.02, 0, 0], spine: [-0.12, 0, 0], chest: [-0.06, 0, 0],
+      neck: [0.08, 0, 0], head: [0.06, 0, 0],
+      left_shoulder: [0.14, 0, -0.18], left_elbow: [0.3, 0, 0],
+      right_shoulder: [0.16, 0, 0.18], right_elbow: [0.3, 0, 0],
+      left_hip: [0.28, 0, 0], left_knee: [-0.5, 0, 0], left_ankle: [0.22, 0, 0],
+      right_hip: [0.24, 0, 0], right_knee: [-0.42, 0, 0], right_ankle: [0.18, 0, 0],
+    } },
+    { t: 1.0, move: [0, 0, 0], rot: {
+      left_shoulder: [0.08, 0, -0.14], left_elbow: [0.24, 0, 0],
+      right_shoulder: [0.08, 0, 0.14], right_elbow: [0.24, 0, 0],
+    } },
+  ];
+  return cycleClip(name, 2.6, (p) => sampleSlipBeats(p, beats), bind, 78);
+}
+
 

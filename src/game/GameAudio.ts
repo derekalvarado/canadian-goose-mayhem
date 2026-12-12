@@ -436,6 +436,104 @@ export class GameAudio {
     this.beerSpray = { source, gain, nodes: [source, bandpass, highpass, gain] };
   }
 
+  /** Cartoon banana slip: quick rising whistle followed by a heavy butt-landing thump. */
+  playJanitorSlip(): void {
+    const context = this.runningContext(); if (!context) return;
+    const now = context.currentTime;
+    const whistle = context.createOscillator();
+    const whistleGain = context.createGain();
+    whistle.type = "sine";
+    whistle.frequency.setValueAtTime(340, now);
+    whistle.frequency.exponentialRampToValueAtTime(1180, now + 0.24);
+    whistleGain.gain.setValueAtTime(0.0001, now);
+    whistleGain.gain.exponentialRampToValueAtTime(0.11, now + 0.03);
+    whistleGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+    whistle.connect(whistleGain); whistleGain.connect(context.destination);
+    whistle.start(now); whistle.stop(now + 0.3);
+    whistle.onended = () => { whistle.disconnect(); whistleGain.disconnect(); };
+
+    const thumpStart = now + 0.34;
+    const thump = context.createOscillator();
+    const thumpGain = context.createGain();
+    thump.type = "triangle";
+    thump.frequency.setValueAtTime(155, thumpStart);
+    thump.frequency.exponentialRampToValueAtTime(44, thumpStart + 0.18);
+    thumpGain.gain.setValueAtTime(0.0001, thumpStart);
+    thumpGain.gain.exponentialRampToValueAtTime(0.24, thumpStart + 0.012);
+    thumpGain.gain.exponentialRampToValueAtTime(0.0001, thumpStart + 0.22);
+    thump.connect(thumpGain); thumpGain.connect(context.destination);
+    thump.start(thumpStart); thump.stop(thumpStart + 0.24);
+    thump.onended = () => { thump.disconnect(); thumpGain.disconnect(); };
+  }
+
+  /** Splash burst when the splash pad soaks the janitor. */
+  playJanitorSplash(): void {
+    const context = this.runningContext(); if (!context) return;
+    const now = context.currentTime;
+    const len = Math.floor(context.sampleRate * 0.45);
+    const buffer = context.createBuffer(1, len, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i += 1) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    const filter = context.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(520, now + 0.42);
+    filter.Q.value = 0.7;
+    const gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
+    source.connect(filter); filter.connect(gain); gain.connect(context.destination);
+    source.start(now);
+    source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
+  }
+
+  /** Quick crinkly rattle when the janitor's trash bag spills open. */
+  playTrashSpill(): void {
+    const context = this.runningContext(); if (!context) return;
+    const now = context.currentTime;
+    for (let i = 0; i < 3; i += 1) {
+      const start = now + i * 0.065;
+      const len = Math.floor(context.sampleRate * 0.11);
+      const buffer = context.createBuffer(1, len, context.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let j = 0; j < len; j += 1) data[j] = (Math.random() * 2 - 1) * (1 - j / len);
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      const filter = context.createBiquadFilter();
+      filter.type = "highpass"; filter.frequency.value = 1800 + i * 420;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.11 - i * 0.02, start + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.1);
+      source.connect(filter); filter.connect(gain); gain.connect(context.destination);
+      source.start(start);
+      source.onended = () => { source.disconnect(); filter.disconnect(); gain.disconnect(); };
+    }
+  }
+
+  /** Crisp hollow plastic clack when the janitor sets out the wet floor sign. */
+  playWetSignSet(): void {
+    const context = this.runningContext(); if (!context) return;
+    const now = context.currentTime;
+    for (const [offset, freq, vol] of [[0, 460, 0.12], [0.07, 360, 0.09]] as const) {
+      const start = now + offset;
+      const osc = context.createOscillator();
+      const gain = context.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, start);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.55, start + 0.06);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(vol, start + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.075);
+      osc.connect(gain); gain.connect(context.destination);
+      osc.start(start); osc.stop(start + 0.085);
+      osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+    }
+  }
+
   async playHonk(): Promise<void> {
     await this.play(HONK_URL, 0.72);
   }

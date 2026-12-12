@@ -86,17 +86,21 @@ export class RiggedCharacterView extends THREE.Group {
   }
 
   /** Clips are in-place; authoritative movement always comes from simulation state. */
-  playAnimation(name: string, fadeSeconds = 0.2): void {
+  playAnimation(name: string, fadeSeconds = 0.2, loop: THREE.AnimationActionLoopStyles = THREE.LoopRepeat): void {
     const next = this.actions.get(name);
     if (!next || next === this.currentAction) return;
     const previous = this.currentAction;
-    next.reset().setLoop(THREE.LoopRepeat, Infinity).setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+    next.reset().setLoop(loop, loop === THREE.LoopOnce ? 1 : Infinity).setEffectiveTimeScale(1).setEffectiveWeight(1);
+    next.clampWhenFinished = loop === THREE.LoopOnce;
+    next.play();
     if (previous) {
       if (fadeSeconds > 0) { previous.fadeOut(fadeSeconds); next.fadeIn(fadeSeconds); }
       else previous.stop();
     }
     this.currentAction = next;
   }
+
+  hasAnimation(name: string): boolean { return this.actions.has(name); }
 
   get activeClip(): string | undefined { return this.currentAction?.getClip().name; }
 

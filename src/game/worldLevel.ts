@@ -16,16 +16,16 @@ export const WORLD_GOOSE_RADIUS = 0.34;
 export const MAX_WALKABLE_STEP = 0.22;
 export { ENTER_SHOP_FACT_ID, ENTER_SHOP_OBJECTIVE_ID };
 
-/** Hand-authored service corridors keep this contained routine out of plaza props without adding general navigation. */
+/** Hand-authored service corridors keep this contained routine out of plaza props and around the splash pad. */
 const PLAZA_CLEANUP_ROUTES: Readonly<Record<string, readonly Readonly<Position>[]>> = {
-  "plaza.janitor-trash-bag": [position(-20.5, -4.5), position(-17.5, -5), position(-13.5, -4.5), position(2, 6), position(14, -4), position(19, 10), position(20.5, 12)],
+  "plaza.janitor-trash-bag": [position(-20.5, -4.5), position(-17.5, -5), position(-13.5, -4.5), position(-9.5, 5.5), position(-3, 5.8), position(2, 6), position(14, -4), position(19, 10), position(20.5, 12)],
   "oldtown.bin-3": [position(20.5, 12), position(21.5, 8.5)],
   "oldtown.bin-2": [position(18, 7.5), position(7.5, -6), position(7.5, -7.5), position(8.5, -9.5), position(11.5, -10), position(13, -10)],
-  "oldtown.bin-1": [position(10, -10), position(7, -8.5), position(6.5, -6.5), position(-12, 7), position(-11.5, 9.5)],
+  "oldtown.bin-1": [position(10, -10), position(7, -8.5), position(6.5, -6.5), position(3.5, 5.5), position(-3, 5.8), position(-9.5, 5.5), position(-11.5, 9.5)],
   "oldtown.bin-0": [position(-20, 0.5), position(-21, -5.5)],
   "plaza.janitor-litter-picker": [position(-20.5, -4.5)],
   "plaza.litter-chip-bag": [position(-17.5, -5)],
-  "plaza.litter-crumpled-paper": [position(-13.5, -4.5), position(2, 6)],
+  "plaza.litter-crumpled-paper": [position(-13.5, -4.5), position(-9.5, 5.5), position(-3, 5.8), position(2, 6)],
   "plaza.litter-food-tray": [position(14, -4)],
 };
 
@@ -193,14 +193,31 @@ export function createCentralPlazaRules(area: WorldArea, transitions: readonly W
   const hasCleanupRoute = entities.some((entity) => entity.cleanup?.role === "trash-can")
     && entities.filter((entity) => entity.cleanup?.role === "trash-bag").length === 1
     && entities.filter((entity) => entity.cleanup?.role === "litter-picker").length === 1;
+  const walk = createWalkMap(area);
+  const breweryTankInstance = area.instances.find((item) => item.assetId === "oldtown.brewery-tank");
+  const wetSignInstance = area.instances.find((item) => item.assetId === "prop.wet-floor-sign");
+  const beerSignPosition = breweryTankInstance ? worldPoint(breweryTankInstance, 1.95, -4.3) : undefined;
+  const janitorGraph = janitorInstance && (beerSignPosition || wetSignInstance)
+    ? createTownGraph(area, [
+      { x: janitorInstance.transform.x, y: janitorInstance.transform.y, z: janitorInstance.transform.z },
+      ...(wetSignInstance ? [{ x: wetSignInstance.transform.x, y: wetSignInstance.transform.y, z: wetSignInstance.transform.z }] : []),
+      ...(beerSignPosition ? [beerSignPosition] : []),
+      ...(splashPad ? [{ x: splashPad.transform.x - 1.5, y: splashPad.transform.y, z: splashPad.transform.z + 0.5 }] : []),
+    ], walk)
+    : undefined;
   const janitor = janitorInstance && entranceInstance && splashPad ? {
     id: janitorInstance.id,
     position: { x: janitorInstance.transform.x, y: janitorInstance.transform.y, z: janitorInstance.transform.z },
     heading: janitorInstance.transform.rotationY,
     guardPosition: { x: janitorInstance.transform.x, y: janitorInstance.transform.y, z: janitorInstance.transform.z },
-    investigationPosition: { x: splashPad.transform.x - 4.7, y: splashPad.transform.y, z: splashPad.transform.z },
+    // Step right onto the dry splash-pad nozzles to check why the water stopped — prime soaking spot!
+    investigationPosition: { x: splashPad.transform.x - 1.5, y: splashPad.transform.y, z: splashPad.transform.z + 0.5 },
     observedTargetId: splashPad.id, walkSpeed: 1.76, guardRadius: 1.75, noticeRadius: 24,
     inspectSeconds: 3, scratchSeconds: 3, shooSeconds: 0.82,
+    splashPadRadius: 3.8,
+    beerSignPosition,
+    graph: janitorGraph,
+    canWalkDirect: janitorGraph ? (a: Readonly<Position>, b: Readonly<Position>) => walk.segmentOpen(a, b) : undefined,
     cleanup: hasCleanupRoute ? {
       emptySeconds: 1.8, pickupSeconds: 1.35, reactionSeconds: 0.75, toolSearchSeconds: 8,
       shooRadius: 2.6, shooReach: 1.05, jogSpeed: 3, fumbleRadius: 3.4,
@@ -223,11 +240,9 @@ export function createCentralPlazaRules(area: WorldArea, transitions: readonly W
         disappointedSeconds: 2, crySeconds: 3, splashSeconds: [3.2, 2.6, 3.8][index % 3],
       };
     }) : [];
-  const walk = createWalkMap(area);
   const objectiveZones = entranceInstance ? [{ id: entranceInstance.id,
     position: { x: entranceInstance.transform.x, y: entranceInstance.transform.y, z: entranceInstance.transform.z },
     radius: 0.72, factId: ENTER_SHOP_FACT_ID, guardedBy: janitorInstance?.id }] : [];
-  const breweryTankInstance = area.instances.find((item) => item.assetId === "oldtown.brewery-tank");
   const breweryTank: BreweryTankDefinition | undefined = breweryTankInstance ? (() => {
     const barPoint = worldPoint(breweryTankInstance, 0, -3.1);
     const barDropPosition = worldPoint(breweryTankInstance, 0.85, -3.75);

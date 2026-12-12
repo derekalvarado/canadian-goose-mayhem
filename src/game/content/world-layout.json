@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "worldId": "old-town-square",
-  "canonicalRevision": 46,
+  "canonicalRevision": 47,
   "units": "meters",
   "coordinateSystem": "right-handed-y-up",
   "areas": [
@@ -858,6 +858,28 @@
             "y": 0,
             "z": -4,
             "rotationY": 0.3
+          }
+        },
+        {
+          "id": "plaza.banana-peel",
+          "assetId": "prop.banana-peel",
+          "label": "Banana peel",
+          "transform": {
+            "x": 9.8,
+            "y": 0,
+            "z": 5.3,
+            "rotationY": 0.45
+          }
+        },
+        {
+          "id": "plaza.wet-floor-sign",
+          "assetId": "prop.wet-floor-sign",
+          "label": "Wet floor sign",
+          "transform": {
+            "x": -16.2,
+            "y": 0,
+            "z": 20.8,
+            "rotationY": -0.35
           }
         },
         {

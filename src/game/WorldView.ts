@@ -43,6 +43,9 @@ const BEAK_GRIPS: Readonly<Record<string, Readonly<{ offset: THREE.Vector3Tuple;
   "gallery.goose-sculpture": { offset: [0, -0.26, 0.01] },
   "gallery.do-not-touch-sign": { offset: [0, -0.34, 0.02] },
   "oldtown.tank-fence-bar": { offset: [0, -0.02, -0.03], rotation: [0, Math.PI / 2, 0] },
+  "prop.banana-peel": { offset: [0, -0.17, 0.01] },
+  "prop.janitor-cap": { offset: [0, -0.03, -0.2], rotation: [0.22, 0, 0] },
+  "prop.wet-floor-sign": { offset: [0, -0.64, 0.02] },
 };
 /** How people hold things: the prop sits `inward` of the palm (toward their middle) and `below` it. */
 const HAND_GRIPS: Readonly<Record<string, Readonly<{ inward: number; below: number }>>> = {
@@ -55,6 +58,8 @@ const HAND_GRIPS: Readonly<Record<string, Readonly<{ inward: number; below: numb
   "gallery.wood-bowl": { inward: 0.08, below: 0.06 },
   "gallery.goose-sculpture": { inward: 0.08, below: 0.1 },
   "gallery.do-not-touch-sign": { inward: 0.08, below: 0.16 },
+  "prop.wet-floor-sign": { inward: 0.08, below: 0.58 },
+  "prop.janitor-cap": { inward: 0.06, below: 0.08 },
 };
 const DEFAULT_HAND_GRIP = { inward: 0.05, below: 0.05 };
 const HAND_POINT = new THREE.Vector3();
@@ -270,10 +275,10 @@ export class WorldView extends THREE.Group {
       } else if (draggable && !entity.holderId) {
         if (wrapper.parent !== this) this.add(wrapper);
         this.standUpright(wrapper, entity);
-      } else if (socket && (assetId === "prop.trash-bag" || assetId === "prop.litter-picker")) {
+      } else if (socket && (assetId === "prop.trash-bag" || assetId === "prop.litter-picker" || assetId === "prop.wet-floor-sign")) {
         if (wrapper.parent !== socket) socket.add(wrapper);
-        wrapper.position.set(0, assetId === "prop.litter-picker" ? -1.48 : -0.58, 0);
-        wrapper.rotation.set(0, 0, 0);
+        wrapper.position.set(0, assetId === "prop.litter-picker" ? -1.48 : assetId === "prop.wet-floor-sign" ? -0.64 : -0.58, 0);
+        wrapper.rotation.set(0, assetId === "prop.wet-floor-sign" ? Math.PI / 2 : 0, 0);
       } else if (personSocket && personId) {
         // Placed each frame after the person's pose updates; see `placeHandHeldItems`.
         if (wrapper.parent !== this) this.add(wrapper);
@@ -303,7 +308,7 @@ export class WorldView extends THREE.Group {
     if (janitor) {
       const wrapper = this.instances.get(janitor.id); const view = this.gameplayViews.get(janitor.id);
       if (wrapper) { wrapper.position.set(janitor.position.x, janitor.position.y, janitor.position.z); wrapper.rotation.y = janitor.heading; }
-      if (view instanceof JanitorView) view.setActivity(janitor.activity, janitor.stolenToolId !== undefined);
+      if (view instanceof JanitorView) view.setState(janitor);
     }
     for (const child of snapshot.splashKids) {
       const wrapper = this.instances.get(child.id); const view = this.gameplayViews.get(child.id);

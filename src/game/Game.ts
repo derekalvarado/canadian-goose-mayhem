@@ -406,6 +406,10 @@ export class Game {
           (event.actorId === "goose-2" ? this.goose2 : this.goose).honk();
           void this.audio.playHonk();
         }
+        if (event.type === "janitor-slipped") this.audio.playJanitorSlip();
+        if (event.type === "janitor-soaked") this.audio.playJanitorSplash();
+        if (event.type === "trash-bag-spilled") this.audio.playTrashSpill();
+        if (event.type === "wet-floor-sign-placed") this.audio.playWetSignSet();
         if (event.type === "dog-barked") {
           const away = Math.hypot(event.position.x - this.simulation.player.position.x, event.position.z - this.simulation.player.position.z);
           this.audio.playDogBark(Math.max(0.25, 1 - away / 14));

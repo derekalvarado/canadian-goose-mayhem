@@ -12,7 +12,7 @@ export interface Variant {
   name: string;
   /** What this variant is trying, so feedback can reference it. */
   notes: string;
-  group: "walk" | "chase" | "shoo" | "react" | "idle" | "model";
+  group: "walk" | "chase" | "shoo" | "react" | "slip" | "idle" | "model";
   clip: THREE.AnimationClip;
   /** Ground speed for the treadmill, m/s. Game values: walk 1.76, jog 3. */
   travelSpeed?: number;

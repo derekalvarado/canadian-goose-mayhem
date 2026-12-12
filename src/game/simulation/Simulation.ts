@@ -1,11 +1,16 @@
 import { Objectives, type ObjectiveDefinition } from "./Objectives.ts";
 import { CafeCrew, type CafeCrewDefinition, type CafePersonState, type CafeWorld } from "./cafeCrew.ts";
 import { CHARACTER_MASS, CHARACTER_RADIUS, resolveCharacterCollisions, steerAroundCharacters, type AvoidanceObstacle, type CharacterBody } from "./characterCollision.ts";
-import { Townsfolk, type DogState, type TownsfolkDefinition, type TownspersonState } from "./townsfolk.ts";
+import { graphLinks, routeOverGraph, Townsfolk, type DogState, type TownGraph, type TownsfolkDefinition, type TownspersonState } from "./townsfolk.ts";
 import { GUITAR_TWANG_FACT_ID, Musician, type HeardNoise, type MusicianDefinition, type MusicianState, type MusicianWorld } from "./musician.ts";
 import { GalleryCrew, type GalleryCrewDefinition, type GalleryPersonState, type GalleryWorld } from "./galleryCrew.ts";
 
 export const PIANO_PLAYED_FACT_ID = "oldtown.piano-played";
+export const JANITOR_SOAKED_FACT_ID = "oldtown.janitor-soaked";
+export const JANITOR_BAG_SPILLED_FACT_ID = "oldtown.janitor-bag-spilled";
+export const JANITOR_CAP_STOLEN_FACT_ID = "oldtown.janitor-cap-stolen";
+export const JANITOR_SLIPPED_FACT_ID = "oldtown.janitor-slipped";
+export const JANITOR_WET_SIGN_FACT_ID = "oldtown.janitor-wet-sign-placed";
 
 export interface Position { x: number; y: number; z: number }
 export type PlayerId = "goose" | "goose-2";
@@ -48,7 +53,7 @@ export interface ControllerDefinition {
   readonly verb?: string;
 }
 /** Capabilities that tasks and people look for instead of hard-coded object IDs. */
-export type EntityTag = "drink" | "pastry" | "tip-jar" | "music" | "order-cup" | "house" | "bell" | "guitar" | "art" | "pottery" | "glass" | "wood" | "sculpture" | "sign" | "piano" | "masterpiece";
+export type EntityTag = "drink" | "pastry" | "tip-jar" | "music" | "order-cup" | "house" | "bell" | "guitar" | "art" | "pottery" | "glass" | "wood" | "sculpture" | "sign" | "piano" | "masterpiece" | "slip-hazard" | "janitor-cap" | "wet-floor-sign";
 export type EntityCondition = "clean" | "full" | "empty" | "spilled";
 /** A flat top (table, counter, shelf) that dropped or placed items rest on. */
 export interface PlacementSurface {
@@ -89,7 +94,9 @@ export type CleanupPhase = "trash" | "litter";
 export type JanitorActivity =
   | "guarding" | "walking-to-trash" | "emptying-trash" | "walking-to-litter" | "picking-litter"
   | "walking-to-pad" | "inspecting" | "scratching" | "returning" | "reacting"
-  | "pursuing-tool" | "retrieving-tool" | "chasing-goose" | "shooing";
+  | "pursuing-tool" | "retrieving-tool" | "chasing-goose" | "shooing"
+  | "soaked" | "slipping" | "pursuing-cap" | "retrieving-cap"
+  | "fetching-wet-sign" | "carrying-wet-sign" | "placing-wet-sign";
 export interface JanitorCleanupDefinition {
   readonly emptySeconds: number; readonly pickupSeconds: number; readonly reactionSeconds: number;
   readonly toolSearchSeconds: number; readonly shooRadius: number; readonly shooReach: number;
@@ -101,6 +108,13 @@ export interface JanitorDefinition {
   readonly observedTargetId: string; readonly walkSpeed: number; readonly guardRadius: number;
   readonly noticeRadius: number; readonly inspectSeconds: number; readonly scratchSeconds: number; readonly shooSeconds: number;
   readonly cleanup?: JanitorCleanupDefinition;
+  /** Radius around the splash pad where active jets soak the janitor. */
+  readonly splashPadRadius?: number;
+  /** Where the janitor sets down the wet floor sign after the brewery tank dumps beer. */
+  readonly beerSignPosition?: Readonly<Position>;
+  /** Optional paving graph so long cross-square trips route cleanly around buildings and planters. */
+  readonly graph?: TownGraph;
+  readonly canWalkDirect?: (a: Readonly<Position>, b: Readonly<Position>) => boolean;
 }
 export interface JanitorState {
   readonly id: string; readonly position: Readonly<Position>; readonly heading: number;
@@ -109,6 +123,12 @@ export interface JanitorState {
   /** Set while the goose has, or has dropped, the janitor's tool and he is going after it. */
   readonly stolenToolId?: string;
   readonly completedTrashIdsThisLap: readonly string[];
+  /** True while the janitor's cap has been knocked off and not yet put back on. */
+  readonly capOff?: boolean;
+  /** Seconds remaining of visible dripping/wetness after getting soaked at the splash pad. */
+  readonly soakedSecondsRemaining?: number;
+  /** True once the janitor has set the wet floor sign beside the brewery beer puddle. */
+  readonly beerSignPlaced?: boolean;
 }
 export type SplashKidActivity = "playing" | "splashing" | "disappointed" | "walking-away" | "away" | "frightened" | "crying" | "returning";
 export interface SplashKidDefinition {
@@ -183,6 +203,12 @@ export type GameplayEvent =
   | { readonly type: "trash-can-emptied"; readonly actorId: string; readonly entityId: string }
   | { readonly type: "litter-picked-up"; readonly actorId: string; readonly entityId: string; readonly containerId: string }
   | { readonly type: "janitor-fumbled"; readonly actorId: string; readonly entityId: string }
+  | { readonly type: "janitor-soaked"; readonly actorId: string; readonly position: Readonly<Position> }
+  | { readonly type: "trash-bag-spilled"; readonly actorId: string; readonly bagId: string; readonly litterIds: readonly string[]; readonly position: Readonly<Position> }
+  | { readonly type: "janitor-cap-dropped"; readonly actorId: string; readonly capEntityId: string; readonly position: Readonly<Position> }
+  | { readonly type: "janitor-cap-recovered"; readonly actorId: string; readonly capEntityId: string }
+  | { readonly type: "janitor-slipped"; readonly actorId: string; readonly hazardId: string; readonly position: Readonly<Position> }
+  | { readonly type: "wet-floor-sign-placed"; readonly actorId: string; readonly signId: string; readonly position: Readonly<Position> }
   | { readonly type: "goose-shooed"; readonly actorId: string; readonly targetId?: PlayerId; readonly position: Readonly<Position> }
   | { readonly type: "splash-kid-frightened"; readonly actorId: string; readonly position: Readonly<Position> }
   | { readonly type: "person-startled"; readonly actorId: string; readonly position: Readonly<Position> }
@@ -251,9 +277,15 @@ interface MutableJanitor {
   activity: JanitorActivity; activitySecondsRemaining: number; cleanupPhase?: CleanupPhase;
   trashIndex: number; litterIndex: number; targetEntityId?: string; resume?: JanitorResume;
   routeEntityId?: string; routeWaypointIndex: number;
-  stolenToolId?: string; toolSearchSecondsRemaining: number; reactionReason?: "fumble" | "theft";
+  stolenToolId?: string; toolSearchSecondsRemaining: number; reactionReason?: "fumble" | "theft" | "cap";
   targetPlayerId?: PlayerId;
-  shooCooldownRemaining: number; completedTrashIdsThisLap: string[];
+  shooCooldownRemaining: number; chaseSecondsRemaining: number; completedTrashIdsThisLap: string[];
+  capOff: boolean; capSearchSecondsRemaining: number;
+  soakedSecondsRemaining: number; soakedGraceSeconds: number; leavingSplashPad: boolean;
+  padWrapSide?: 1 | -1;
+  slipCooldownRemaining: number; spillCooldownRemaining: number;
+  beerSignPlaced: boolean;
+  navTargetKey?: string; navPath?: Position[]; navIndex: number;
 }
 interface MutableSplashKid {
   readonly definition: SplashKidDefinition; readonly position: Position; heading: number;
@@ -338,6 +370,7 @@ export class Simulation {
   private readonly splashKids: MutableSplashKid[] = [];
   private readonly surfaces: readonly PlacementSurface[];
   private janitor?: MutableJanitor;
+  private readonly janitorGraphLinks?: (readonly [number, number])[][];
   private readonly cafe?: CafeCrew;
   private readonly town?: Townsfolk;
   private readonly musician?: Musician;
@@ -381,7 +414,10 @@ export class Simulation {
       }
       this.janitor = { definition: rules.janitor, position: { ...rules.janitor.position }, heading: rules.janitor.heading,
         activity: "guarding", activitySecondsRemaining: 0, trashIndex: 0, litterIndex: 0,
-        toolSearchSecondsRemaining: 0, shooCooldownRemaining: 0, completedTrashIdsThisLap: [], routeWaypointIndex: 0 };
+        toolSearchSecondsRemaining: 0, shooCooldownRemaining: 0, chaseSecondsRemaining: 0, completedTrashIdsThisLap: [], routeWaypointIndex: 0,
+        capOff: false, capSearchSecondsRemaining: 0, soakedSecondsRemaining: 0, soakedGraceSeconds: 0, leavingSplashPad: false,
+        slipCooldownRemaining: 0, spillCooldownRemaining: 0, beerSignPlaced: false, navIndex: 0 };
+      if (rules.janitor.graph) this.janitorGraphLinks = graphLinks(rules.janitor.graph);
     }
     for (const definition of rules.splashKids ?? []) {
       if (this.entitiesById.has(definition.id) || this.splashKids.some((child) => child.definition.id === definition.id)) throw new Error(`Duplicate splash kid ID: ${definition.id}`);
@@ -462,7 +498,10 @@ export class Simulation {
       activitySecondsRemaining: this.janitor.activitySecondsRemaining, cleanupPhase: this.janitor.cleanupPhase,
       targetEntityId: this.janitor.targetEntityId, heldToolId: janitorTool?.definition.id,
       stolenToolId: this.janitor.stolenToolId,
-      completedTrashIdsThisLap: [...this.janitor.completedTrashIdsThisLap] } : undefined,
+      completedTrashIdsThisLap: [...this.janitor.completedTrashIdsThisLap],
+      capOff: this.janitor.capOff || undefined,
+      soakedSecondsRemaining: this.janitor.soakedSecondsRemaining > 0 ? this.janitor.soakedSecondsRemaining : undefined,
+      beerSignPlaced: this.janitor.beerSignPlaced || undefined } : undefined,
       splashKids: this.splashKids.map((child) => ({ id: child.definition.id, position: { ...child.position }, heading: child.heading,
         activity: child.activity, activitySecondsRemaining: child.activitySecondsRemaining })),
       durableFacts: [...this.durableFacts], cafePeople: this.cafe?.snapshot() ?? [],
@@ -671,13 +710,32 @@ export class Simulation {
     this.gallery?.reset();
     if (this.janitor) {
       const janitor = this.janitor;
+      this.entitiesById.delete(this.janitorCapEntityId());
+      const bagId = this.route("trash-bag")[0];
+      if (bagId) {
+        for (let i = 0; i < 3; i += 1) {
+          const spillId = `${bagId}.spill-${i}`;
+          this.entitiesById.delete(spillId);
+          const litterRoute = this.cleanupRoutes.get("litter");
+          if (litterRoute) {
+            const idx = litterRoute.indexOf(spillId);
+            if (idx >= 0) litterRoute.splice(idx, 1);
+          }
+        }
+      }
       Object.assign(janitor.position, janitor.definition.position); janitor.heading = janitor.definition.heading;
       janitor.activity = "guarding"; janitor.activitySecondsRemaining = 0; janitor.cleanupPhase = undefined;
       janitor.trashIndex = 0; janitor.litterIndex = 0; janitor.targetEntityId = undefined; janitor.resume = undefined;
       janitor.routeEntityId = undefined; janitor.routeWaypointIndex = 0;
       janitor.stolenToolId = undefined; janitor.toolSearchSecondsRemaining = 0; janitor.reactionReason = undefined;
       janitor.targetPlayerId = undefined;
-      janitor.shooCooldownRemaining = 0; janitor.completedTrashIdsThisLap = [];
+      janitor.shooCooldownRemaining = 0; janitor.chaseSecondsRemaining = 0; janitor.completedTrashIdsThisLap = [];
+      janitor.capOff = false; janitor.capSearchSecondsRemaining = 0;
+      janitor.soakedSecondsRemaining = 0; janitor.soakedGraceSeconds = 0; janitor.leavingSplashPad = false;
+      janitor.padWrapSide = undefined;
+      janitor.slipCooldownRemaining = 0; janitor.spillCooldownRemaining = 0;
+      janitor.beerSignPlaced = false;
+      janitor.navTargetKey = undefined; janitor.navPath = undefined; janitor.navIndex = 0;
       if (janitor.definition.cleanup) this.beginPass("trash");
     }
     for (const child of this.splashKids) {
@@ -711,7 +769,10 @@ export class Simulation {
     const clearPuddle = options?.clearPuddle !== false;
     tank.spigotOpened = false;
     tank.beerFlowRemaining = 0;
-    if (clearPuddle) tank.beerPoolProgress = 0;
+    if (clearPuddle) {
+      tank.beerPoolProgress = 0;
+      if (this.janitor) this.janitor.beerSignPlaced = false;
+    }
     events?.push({ type: "tank-spigot-reset", actorId, tankId: tank.definition.id, puddleCleared: clearPuddle });
     return true;
   }
@@ -882,8 +943,8 @@ export class Simulation {
       events.push({ type: "goose-honked", actorId: "goose-2", position: { ...this.secondPlayer.position } });
       this.secondPlayer.honkQueued = false;
     }
-    if (honked) this.twang(events, "goose");
-    if (secondHonked) this.twang(events, "goose-2");
+    if (honked) { this.twang(events, "goose"); this.checkGooseShakeTrashBag(events, "goose"); }
+    if (secondHonked) { this.twang(events, "goose-2"); this.checkGooseShakeTrashBag(events, "goose-2"); }
     const resolve: CharacterBody["resolve"] = (current, proposed, output) => {
       this.rules.resolveMovement(current, proposed, output);
     };
@@ -1139,6 +1200,10 @@ export class Simulation {
       if (entity.holderId === "goose") this.heldEntityId = entity.definition.id;
       if (entity.holderId === "goose-2" && this.secondPlayer) this.secondPlayer.heldEntityId = entity.definition.id;
     }
+    if (this.janitor && this.entitiesById.has(this.janitorCapEntityId())) {
+      this.janitor.capOff = true;
+      this.janitor.capSearchSecondsRemaining = 14;
+    }
     this.syncOwnedEntities();
   }
 
@@ -1176,6 +1241,10 @@ export class Simulation {
       if (candidate.definition.tags?.includes("piano") || target.definition.tags?.includes("piano")) {
         this.durableFacts.add(PIANO_PLAYED_FACT_ID);
       }
+      if (this.janitor && target.definition.id === this.janitor.definition.observedTargetId && target.active) {
+        this.janitor.soakedGraceSeconds = 0;
+        this.janitor.leavingSplashPad = false;
+      }
       events.push({ type: "device-state-changed", actorId: playerId, controllerId: candidate.definition.id, targetId: target.definition.id, active: target.active });
       return;
     }
@@ -1185,10 +1254,28 @@ export class Simulation {
     if (previousHolder) this.releaseEntity(candidate, false);
     candidate.containedBy = undefined;
     this.acquireEntity(candidate, playerId);
-    if (previousHolder === this.janitor?.definition.id) this.onJanitorToolStolen(candidate);
-    else if (previousHolder) {
+    if (this.janitor && previousHolder === this.janitor.definition.id) {
+      if (candidate.definition.cleanup?.role === "trash-bag") {
+        const hasTrash = this.janitor.completedTrashIdsThisLap.length > 0
+          || [...this.entitiesById.values()].some((item) => item.containedBy === candidate.definition.id);
+        if (hasTrash) this.spillTrashBag(playerId, events);
+      }
+      this.onJanitorToolStolen(candidate);
+    } else if (previousHolder) {
       this.cafe?.onItemTaken(candidate.definition.id, previousHolder);
       this.gallery?.onItemTaken(candidate.definition.id, previousHolder);
+    }
+    if (candidate.definition.tags?.includes("janitor-cap")) {
+      this.durableFacts.add(JANITOR_CAP_STOLEN_FACT_ID);
+      if (this.janitor) {
+        this.janitor.capSearchSecondsRemaining = 10;
+        if (this.janitor.activity !== "slipping" && this.janitor.activity !== "soaked" && this.janitor.activity !== "shooing") {
+          this.rememberCleanupTask();
+          this.janitor.activity = "reacting";
+          this.janitor.reactionReason = "cap";
+          this.janitor.activitySecondsRemaining = this.janitor.definition.cleanup?.reactionSeconds ?? 0.6;
+        }
+      }
     }
     events.push({ type: "entity-grabbed", actorId: playerId, entityId: candidate.definition.id });
   }
@@ -1415,6 +1502,7 @@ export class Simulation {
   }
   private beginReturnToTask(): void {
     const janitor = this.janitor!;
+    janitor.navPath = undefined;
     janitor.activity = "returning"; janitor.activitySecondsRemaining = 0;
   }
   private resumeCleanupTask(): void {
@@ -1481,8 +1569,9 @@ export class Simulation {
       return true;
     }
     janitor.activity = "retrieving-tool";
-    const reached = janitor.stolenToolId
-      ? this.moveJanitorToward(tool.position, cleanup.jogSpeed)
+    const displaced = distance2d(tool.position, tool.definition.position) > 1.5;
+    const reached = (janitor.stolenToolId || displaced)
+      ? this.moveJanitorViaGraph(tool.position, janitor.stolenToolId ? cleanup.jogSpeed : janitor.definition.walkSpeed)
       : this.moveJanitorAlongCleanupRoute(tool, 0);
     if (reached) {
       this.acquireEntity(tool, janitor.definition.id); janitor.stolenToolId = undefined; janitor.toolSearchSecondsRemaining = 0;
@@ -1491,18 +1580,348 @@ export class Simulation {
     return true;
   }
 
+  private janitorCapEntityId(): string {
+    return `${this.janitor?.definition.id ?? "janitor"}.cap`;
+  }
+  private findEntityByTag(tag: EntityTag): MutableEntity | undefined {
+    for (const entity of this.entitiesById.values()) {
+      if (entity.definition.tags?.includes(tag)) return entity;
+    }
+    return undefined;
+  }
+  private needsBeerSign(): boolean {
+    const janitor = this.janitor;
+    if (!janitor || !janitor.definition.beerSignPosition || janitor.beerSignPlaced) return false;
+    return this.breweryTank?.spigotOpened === true && this.findEntityByTag("wet-floor-sign") !== undefined;
+  }
+  private checkGooseShakeTrashBag(events: GameplayEvent[], playerId: PlayerId): void {
+    const heldId = playerId === "goose" ? this.heldEntityId : this.secondPlayer?.heldEntityId;
+    if (!heldId) return;
+    const held = this.entitiesById.get(heldId);
+    if (held?.definition.cleanup?.role === "trash-bag") this.spillTrashBag(playerId, events);
+  }
+  private safeDropOffset(origin: Readonly<Position>, dx: number, dz: number): Position {
+    const out: Position = { ...origin };
+    this.rules.resolveMovement(origin, { x: origin.x + dx, y: origin.y, z: origin.z + dz }, out);
+    return out;
+  }
+  /** If a drop lands on an active splash pad, toss it onto dry paving just outside the jets. */
+  private dryDropSpot(origin: Readonly<Position>, dx: number, dz: number): Position {
+    let spot = this.safeDropOffset(origin, dx, dz);
+    const janitor = this.janitor;
+    const pad = janitor ? this.entitiesById.get(janitor.definition.observedTargetId) : undefined;
+    const radius = janitor?.definition.splashPadRadius;
+    if (pad?.active && radius !== undefined) {
+      const dist = distance2d(spot, pad.position);
+      const dryRadius = radius + 1.25;
+      if (dist < dryRadius) {
+        const dirX = dist > 1e-4 ? (spot.x - pad.position.x) / dist : 1;
+        const dirZ = dist > 1e-4 ? (spot.z - pad.position.z) / dist : 0;
+        const dryCandidate: Position = { x: pad.position.x + dirX * dryRadius, y: origin.y, z: pad.position.z + dirZ * dryRadius };
+        const out: Position = { ...spot };
+        this.rules.resolveMovement(spot, dryCandidate, out);
+        spot = out;
+      }
+    }
+    return spot;
+  }
+  private spillTrashBag(actorId: string, events: GameplayEvent[]): boolean {
+    const bagId = this.route("trash-bag")[0];
+    const bag = bagId ? this.entitiesById.get(bagId) : undefined;
+    if (!bag) return false;
+    const origin = { x: bag.position.x, y: 0, z: bag.position.z };
+    const contained = [...this.entitiesById.values()].filter((entity) => entity.containedBy === bag.definition.id);
+    const spilledIds: string[] = [];
+    const scatterOffsets: readonly [number, number][] = [
+      [0.85, 0.35], [-0.78, 0.55], [0.15, -0.92], [-0.9, -0.4], [0.7, -0.7],
+    ];
+    contained.forEach((item, index) => {
+      item.containedBy = undefined;
+      const [ox, oz] = scatterOffsets[index % scatterOffsets.length];
+      const spot = this.safeDropOffset(origin, ox, oz);
+      this.placeEntity(item, spot, (index * 1.1) % (Math.PI * 2), spot.y);
+      spilledIds.push(item.definition.id);
+    });
+    const spillTemplates: readonly { assetId: string; label: string }[] = [
+      { assetId: "litter.crumpled-paper", label: "Spilled crumpled paper" },
+      { assetId: "litter.chip-bag", label: "Spilled chip bag" },
+      { assetId: "litter.food-tray", label: "Spilled food tray" },
+    ];
+    for (let i = 0; i < spillTemplates.length && spilledIds.length < 3; i += 1) {
+      const spillId = `${bag.definition.id}.spill-${i}`;
+      let item = this.entitiesById.get(spillId);
+      if (item && !item.containedBy && !item.holderId) continue;
+      const [ox, oz] = scatterOffsets[(spilledIds.length + i) % scatterOffsets.length];
+      const spot = this.safeDropOffset(origin, ox, oz);
+      if (!item) {
+        const template = spillTemplates[i];
+        const def: WorldEntityDefinition = {
+          id: spillId,
+          label: template.label,
+          assetId: template.assetId,
+          position: { ...spot },
+          heading: i * 1.2,
+          homeAreaId: this.rules.areaId,
+          cleanup: { role: "litter", interactionRange: 0.72 },
+          carryable: { interactionRange: 0.9, carryHeight: 0.68, carryDistance: 0.5 },
+        };
+        item = { definition: def, position: { ...spot }, heading: def.heading ?? 0, serviceCount: 0 };
+        this.entitiesById.set(spillId, item);
+        const litterRoute = this.cleanupRoutes.get("litter");
+        if (litterRoute && !litterRoute.includes(spillId)) litterRoute.push(spillId);
+      } else {
+        item.containedBy = undefined;
+        if (item.holderId) this.releaseEntity(item, false);
+        this.placeEntity(item, spot, i * 1.2, spot.y);
+      }
+      spilledIds.push(spillId);
+    }
+    this.durableFacts.add(JANITOR_BAG_SPILLED_FACT_ID);
+    events.push({ type: "trash-bag-spilled", actorId, bagId: bag.definition.id, litterIds: spilledIds, position: { ...origin } });
+    return true;
+  }
+  private popJanitorCap(events: GameplayEvent[]): void {
+    const janitor = this.janitor;
+    if (!janitor || janitor.capOff || !janitor.definition.cleanup) return;
+    janitor.capOff = true;
+    janitor.capSearchSecondsRemaining = 10;
+    const capId = this.janitorCapEntityId();
+    const sideX = Math.cos(janitor.heading) * 0.82 - Math.sin(janitor.heading) * 0.25;
+    const sideZ = -Math.sin(janitor.heading) * 0.82 - Math.cos(janitor.heading) * 0.25;
+    const dropPos = this.dryDropSpot(janitor.position, sideX, sideZ);
+    const capDef: WorldEntityDefinition = {
+      id: capId,
+      label: "Janitor's cap",
+      assetId: "prop.janitor-cap",
+      position: { ...dropPos },
+      heading: janitor.heading + 0.5,
+      homeAreaId: this.rules.areaId,
+      essential: true,
+      tags: ["janitor-cap"],
+      carryable: { interactionRange: 1.05, carryHeight: 0.62, carryDistance: 0.48, stealableWhileHeld: true },
+    };
+    this.entitiesById.set(capId, {
+      definition: capDef,
+      position: { ...dropPos },
+      heading: capDef.heading ?? 0,
+      serviceCount: 0,
+      restingOn: this.surfaceAt(dropPos)?.id,
+    });
+    events.push({ type: "janitor-cap-dropped", actorId: janitor.definition.id, capEntityId: capId, position: { ...dropPos } });
+  }
+  private dropJanitorHeldProps(actorId: string, events: GameplayEvent[]): void {
+    const janitor = this.janitor; if (!janitor) return;
+    for (const entity of this.entitiesById.values()) {
+      if (entity.holderId !== janitor.definition.id) continue;
+      this.releaseEntity(entity, false);
+      const spot = this.dryDropSpot(janitor.position, -Math.sin(janitor.heading) * 0.55, -Math.cos(janitor.heading) * 0.55);
+      this.placeEntity(entity, spot, entity.heading, spot.y);
+      if (entity.definition.cleanup?.role === "trash-bag") this.spillTrashBag(actorId, events);
+    }
+  }
+  private triggerJanitorSoaked(events: GameplayEvent[]): void {
+    const janitor = this.janitor!;
+    this.rememberCleanupTask();
+    this.dropJanitorHeldProps("goose", events);
+    this.popJanitorCap(events);
+    janitor.activity = "soaked";
+    janitor.activitySecondsRemaining = 2.0;
+    janitor.soakedSecondsRemaining = 9.0;
+    janitor.soakedGraceSeconds = 5.5;
+    janitor.leavingSplashPad = true;
+    janitor.navPath = undefined;
+    this.durableFacts.add(JANITOR_SOAKED_FACT_ID);
+    events.push({ type: "janitor-soaked", actorId: janitor.definition.id, position: { ...janitor.position } });
+  }
+  private triggerJanitorSlip(hazard: MutableEntity, events: GameplayEvent[]): void {
+    const janitor = this.janitor!;
+    this.rememberCleanupTask();
+    this.dropJanitorHeldProps("goose", events);
+    this.popJanitorCap(events);
+    // Slide the banana peel out from under his boot so it does not re-trigger immediately.
+    const slideX = -Math.sin(janitor.heading) * 0.65 + Math.cos(janitor.heading) * 0.25;
+    const slideZ = -Math.cos(janitor.heading) * 0.65 - Math.sin(janitor.heading) * 0.25;
+    const slidePos = this.safeDropOffset(hazard.position, slideX, slideZ);
+    this.placeEntity(hazard, slidePos, hazard.heading + 0.9, slidePos.y);
+    janitor.activity = "slipping";
+    janitor.activitySecondsRemaining = 2.6;
+    janitor.slipCooldownRemaining = 4.5;
+    janitor.navPath = undefined;
+    this.durableFacts.add(JANITOR_SLIPPED_FACT_ID);
+    events.push({ type: "janitor-slipped", actorId: janitor.definition.id, hazardId: hazard.definition.id, position: { ...janitor.position } });
+  }
+  private restoreJanitorCap(events: GameplayEvent[]): void {
+    const janitor = this.janitor!;
+    const capId = this.janitorCapEntityId();
+    const cap = this.entitiesById.get(capId);
+    if (cap?.holderId) this.releaseEntity(cap, false);
+    this.entitiesById.delete(capId);
+    janitor.capOff = false;
+    janitor.capSearchSecondsRemaining = 0;
+    janitor.navPath = undefined;
+    events.push({ type: "janitor-cap-recovered", actorId: janitor.definition.id, capEntityId: capId });
+    if (this.needsBeerSign()) janitor.activity = "fetching-wet-sign";
+    else if (janitor.resume) this.resumeCleanupTask();
+    else this.startCurrentCleanupTarget();
+  }
+  private updateCapRecovery(events: GameplayEvent[]): boolean {
+    const janitor = this.janitor!; const cleanup = janitor.definition.cleanup!;
+    if (!janitor.capOff) return false;
+    const capId = this.janitorCapEntityId();
+    const cap = this.entitiesById.get(capId);
+    janitor.capSearchSecondsRemaining = Math.max(0, janitor.capSearchSecondsRemaining - FIXED_STEP);
+    if (!cap || janitor.capSearchSecondsRemaining <= 0) {
+      this.restoreJanitorCap(events);
+      return true;
+    }
+    if (cap.holderId === "goose" || cap.holderId === "goose-2") {
+      const player = this.playerActor(cap.holderId);
+      if (!player) { this.restoreJanitorCap(events); return true; }
+      janitor.targetPlayerId = player.id;
+      janitor.activity = "pursuing-cap";
+      if (this.moveJanitorToward(player.position, cleanup.jogSpeed) || distance2d(janitor.position, player.position) <= cleanup.shooReach) {
+        this.shooGoose(events, true, player.id);
+      }
+      return true;
+    }
+    janitor.activity = "retrieving-cap";
+    const reached = distance2d(janitor.position, cap.position) <= 0.85
+      || this.moveJanitorViaGraph(cap.position, cleanup.jogSpeed);
+    if (reached) this.restoreJanitorCap(events);
+    return true;
+  }
+  private updateBeerSignResponse(events: GameplayEvent[]): boolean {
+    const janitor = this.janitor!; const cleanup = janitor.definition.cleanup!;
+    const signTarget = janitor.definition.beerSignPosition;
+    if (!this.needsBeerSign() || !signTarget) return false;
+    const sign = this.findEntityByTag("wet-floor-sign");
+    if (!sign) return false;
+    if (janitor.activity !== "fetching-wet-sign" && janitor.activity !== "carrying-wet-sign" && janitor.activity !== "placing-wet-sign") {
+      this.rememberCleanupTask();
+      for (const entity of this.entitiesById.values()) {
+        if (entity.holderId === janitor.definition.id && entity.definition.id !== sign.definition.id) {
+          this.releaseEntity(entity, false);
+          this.placeEntity(entity, janitor.position, entity.heading, janitor.position.y);
+        }
+      }
+      janitor.navPath = undefined;
+      janitor.activity = sign.holderId === janitor.definition.id ? "carrying-wet-sign" : "fetching-wet-sign";
+    }
+    if (janitor.activity === "fetching-wet-sign") {
+      if (sign.holderId === janitor.definition.id) {
+        janitor.navPath = undefined;
+        janitor.activity = "carrying-wet-sign";
+        return true;
+      }
+      if (sign.holderId === "goose" || sign.holderId === "goose-2") {
+        const player = this.playerActor(sign.holderId);
+        if (player) {
+          janitor.targetPlayerId = player.id;
+          if (this.moveJanitorToward(player.position, cleanup.jogSpeed) || distance2d(janitor.position, player.position) <= cleanup.shooReach) {
+            this.shooGoose(events, true, player.id);
+          }
+        }
+        return true;
+      }
+      const reached = distance2d(janitor.position, sign.position) <= 1.05
+        || this.moveJanitorViaGraph(sign.position, cleanup.jogSpeed);
+      if (reached) {
+        sign.containedBy = undefined;
+        this.acquireEntity(sign, janitor.definition.id);
+        janitor.navPath = undefined;
+        janitor.activity = "carrying-wet-sign";
+      }
+      return true;
+    }
+    if (janitor.activity === "carrying-wet-sign") {
+      if (sign.holderId !== janitor.definition.id) {
+        janitor.navPath = undefined;
+        janitor.activity = "fetching-wet-sign";
+        return true;
+      }
+      if (this.moveJanitorViaGraph(signTarget, cleanup.jogSpeed)) {
+        const tankPos = this.breweryTank?.definition.position ?? signTarget;
+        janitor.heading = Math.atan2(-(tankPos.x - janitor.position.x), -(tankPos.z - janitor.position.z));
+        janitor.activity = "placing-wet-sign";
+        janitor.activitySecondsRemaining = 1.1;
+        janitor.navPath = undefined;
+      }
+      return true;
+    }
+    if (janitor.activity === "placing-wet-sign") {
+      janitor.activitySecondsRemaining = Math.max(0, janitor.activitySecondsRemaining - FIXED_STEP);
+      if (janitor.activitySecondsRemaining <= 0) {
+        if (sign.holderId === janitor.definition.id) this.releaseEntity(sign, false);
+        this.placeEntity(sign, signTarget, janitor.heading + Math.PI, signTarget.y);
+        janitor.beerSignPlaced = true;
+        this.durableFacts.add(JANITOR_WET_SIGN_FACT_ID);
+        events.push({ type: "wet-floor-sign-placed", actorId: janitor.definition.id, signId: sign.definition.id, position: { ...sign.position } });
+        janitor.activity = "scratching";
+        janitor.activitySecondsRemaining = 1.4;
+      }
+      return true;
+    }
+    return false;
+  }
+  private moveJanitorViaGraph(destination: Readonly<Position>, speed = this.janitor!.definition.walkSpeed): boolean {
+    const janitor = this.janitor!;
+    const graph = janitor.definition.graph;
+    const links = this.janitorGraphLinks;
+    if (!graph || !links) return this.moveJanitorToward(destination, speed);
+    const key = `${Math.round(destination.x * 2)},${Math.round(destination.z * 2)}`;
+    if (janitor.navTargetKey !== key || !janitor.navPath) {
+      janitor.navTargetKey = key;
+      const canPass = janitor.definition.canWalkDirect ?? (() => true);
+      janitor.navPath = routeOverGraph(graph, links, canPass, janitor.position, destination) ?? [{ ...destination }];
+      janitor.navIndex = 0;
+    }
+    while (janitor.navIndex < janitor.navPath.length && distance2d(janitor.position, janitor.navPath[janitor.navIndex]) <= 0.35) {
+      janitor.navIndex += 1;
+    }
+    const next = janitor.navPath[janitor.navIndex];
+    if (next) {
+      if (this.moveJanitorToward(next, speed)) janitor.navIndex += 1;
+      return false;
+    }
+    return this.moveJanitorToward(destination, speed);
+  }
+
   private updateJanitor(events: GameplayEvent[], honked: boolean): void {
     const janitor = this.janitor; if (!janitor) return;
     const definition = janitor.definition; const observedTarget = this.entitiesById.get(definition.observedTargetId);
     if (!observedTarget || observedTarget.active === undefined) return;
     janitor.shooCooldownRemaining = Math.max(0, janitor.shooCooldownRemaining - FIXED_STEP);
+    janitor.soakedSecondsRemaining = Math.max(0, janitor.soakedSecondsRemaining - FIXED_STEP);
+    janitor.soakedGraceSeconds = Math.max(0, janitor.soakedGraceSeconds - FIXED_STEP);
+    janitor.slipCooldownRemaining = Math.max(0, janitor.slipCooldownRemaining - FIXED_STEP);
+    janitor.spillCooldownRemaining = Math.max(0, janitor.spillCooldownRemaining - FIXED_STEP);
     if (!definition.cleanup) { this.updateLegacyJanitor(events, observedTarget); return; }
     const cleanup = definition.cleanup;
 
+    if (janitor.activity === "slipping") {
+      janitor.activitySecondsRemaining = Math.max(0, janitor.activitySecondsRemaining - FIXED_STEP);
+      if (janitor.activitySecondsRemaining <= 0) {
+        if (janitor.capOff) janitor.activity = "retrieving-cap";
+        else if (this.needsBeerSign()) janitor.activity = "fetching-wet-sign";
+        else this.beginReturnToTask();
+      }
+      return;
+    }
+    if (janitor.activity === "soaked") {
+      janitor.activitySecondsRemaining = Math.max(0, janitor.activitySecondsRemaining - FIXED_STEP);
+      if (janitor.activitySecondsRemaining <= 0) {
+        if (janitor.capOff) janitor.activity = "retrieving-cap";
+        else if (this.needsBeerSign()) janitor.activity = "fetching-wet-sign";
+        else this.beginReturnToTask();
+      }
+      return;
+    }
     if (janitor.activity === "reacting") {
       janitor.activitySecondsRemaining = Math.max(0, janitor.activitySecondsRemaining - FIXED_STEP);
       if (janitor.activitySecondsRemaining <= 0) {
         if (janitor.reactionReason === "theft") janitor.activity = "pursuing-tool";
+        else if (janitor.reactionReason === "cap" && janitor.capOff) janitor.activity = "pursuing-cap";
+        else if (janitor.capOff) janitor.activity = "retrieving-cap";
         else this.beginReturnToTask();
       }
       return;
@@ -1510,34 +1929,90 @@ export class Simulation {
     if (janitor.activity === "shooing") {
       janitor.activitySecondsRemaining = Math.max(0, janitor.activitySecondsRemaining - FIXED_STEP);
       if (janitor.activitySecondsRemaining <= 0) {
-        if (janitor.stolenToolId) janitor.activity = "retrieving-tool";
+        if (janitor.capOff) janitor.activity = "retrieving-cap";
+        else if (janitor.stolenToolId) janitor.activity = "retrieving-tool";
+        else if (this.needsBeerSign()) janitor.activity = "fetching-wet-sign";
         else this.beginReturnToTask();
       }
       return;
     }
+    const moving = janitor.activity === "walking-to-trash" || janitor.activity === "walking-to-litter"
+      || janitor.activity === "walking-to-pad" || janitor.activity === "returning"
+      || janitor.activity === "pursuing-tool" || janitor.activity === "retrieving-tool"
+      || janitor.activity === "chasing-goose" || janitor.activity === "pursuing-cap"
+      || janitor.activity === "retrieving-cap" || janitor.activity === "fetching-wet-sign"
+      || janitor.activity === "carrying-wet-sign";
+    if (moving && janitor.slipCooldownRemaining <= 0) {
+      for (const entity of this.entitiesById.values()) {
+        if (!entity.definition.tags?.includes("slip-hazard") || entity.holderId || entity.containedBy) continue;
+        if (distance2d(janitor.position, entity.position) <= 0.62) {
+          this.triggerJanitorSlip(entity, events);
+          return;
+        }
+      }
+    }
+    if (definition.splashPadRadius !== undefined && janitor.leavingSplashPad
+      && distance2d(janitor.position, observedTarget.position) > definition.splashPadRadius + 0.65) {
+      janitor.leavingSplashPad = false;
+    }
+    if (observedTarget.active && definition.splashPadRadius !== undefined && janitor.soakedGraceSeconds <= 0
+      && !janitor.leavingSplashPad
+      && distance2d(janitor.position, observedTarget.position) <= definition.splashPadRadius) {
+      this.triggerJanitorSoaked(events);
+      return;
+    }
+    if (janitor.capOff && this.updateCapRecovery(events)) return;
+    if (this.updateBeerSignResponse(events)) return;
     if (janitor.activity === "pursuing-tool" || janitor.activity === "retrieving-tool" || this.phaseTool(janitor).holderId !== definition.id) {
       if (this.updateToolRecovery(events)) return;
     }
     if (janitor.activity === "chasing-goose") {
       const player = this.playerActor(janitor.targetPlayerId ?? "goose") ?? this.nearestPlayer(janitor.position);
-      if (player && (this.moveJanitorToward(player.position, cleanup.jogSpeed) || distance2d(janitor.position, player.position) <= cleanup.shooReach)) {
+      janitor.chaseSecondsRemaining = Math.max(0, janitor.chaseSecondsRemaining - FIXED_STEP);
+      if (!player || janitor.chaseSecondsRemaining <= 0 || distance2d(janitor.position, player.position) > 9.5) {
+        janitor.shooCooldownRemaining = 6.0;
+        janitor.activity = "reacting";
+        janitor.reactionReason = undefined;
+        janitor.activitySecondsRemaining = 0.7;
+        return;
+      }
+      if (this.moveJanitorToward(player.position, cleanup.jogSpeed) || distance2d(janitor.position, player.position) <= cleanup.shooReach) {
         this.shooGoose(events, false, player.id);
       }
       return;
     }
     const startlingPlayer = this.nearestPlayer(janitor.position, (player) => honked || player.wingsSpread || player.threatening);
-    if (janitor.activity === "picking-litter" && startlingPlayer
-      && distance2d(janitor.position, startlingPlayer.position) <= cleanup.fumbleRadius) {
-      const entityId = janitor.targetEntityId; if (!entityId) return;
-      this.rememberCleanupTask(); janitor.activity = "reacting"; janitor.reactionReason = "fumble";
-      janitor.activitySecondsRemaining = cleanup.reactionSeconds;
-      events.push({ type: "janitor-fumbled", actorId: definition.id, entityId }); return;
+    if (startlingPlayer && distance2d(janitor.position, startlingPlayer.position) <= cleanup.fumbleRadius) {
+      if (janitor.activity === "picking-litter") {
+        const entityId = janitor.targetEntityId; if (!entityId) return;
+        this.rememberCleanupTask(); janitor.activity = "reacting"; janitor.reactionReason = "fumble";
+        janitor.activitySecondsRemaining = cleanup.reactionSeconds;
+        this.popJanitorCap(events);
+        events.push({ type: "janitor-fumbled", actorId: definition.id, entityId }); return;
+      }
+      const bag = this.janitorTool("trash-bag");
+      if ((janitor.activity === "walking-to-trash" || janitor.activity === "emptying-trash")
+        && bag.holderId === definition.id && janitor.spillCooldownRemaining <= 0) {
+        this.rememberCleanupTask();
+        this.dropJanitorHeldProps(startlingPlayer.id, events);
+        if (janitor.activity === "emptying-trash") this.popJanitorCap(events);
+        janitor.activity = "reacting"; janitor.reactionReason = "fumble";
+        janitor.activitySecondsRemaining = cleanup.reactionSeconds;
+        janitor.spillCooldownRemaining = 5;
+        return;
+      }
+      if (janitor.activity === "inspecting" && !janitor.capOff) {
+        this.popJanitorCap(events);
+        janitor.activity = "reacting"; janitor.reactionReason = "fumble";
+        janitor.activitySecondsRemaining = cleanup.reactionSeconds;
+        return;
+      }
     }
     const working = janitor.activity === "walking-to-trash" || janitor.activity === "emptying-trash"
       || janitor.activity === "walking-to-litter" || janitor.activity === "picking-litter" || janitor.activity === "returning";
     const nearbyPlayer = this.nearestPlayer(janitor.position);
     if (working && nearbyPlayer && janitor.shooCooldownRemaining <= 0 && distance2d(janitor.position, nearbyPlayer.position) <= cleanup.shooRadius) {
-      this.rememberCleanupTask(); janitor.targetPlayerId = nearbyPlayer.id; janitor.activity = "chasing-goose"; return;
+      this.rememberCleanupTask(); janitor.targetPlayerId = nearbyPlayer.id; janitor.chaseSecondsRemaining = 4.5; janitor.activity = "chasing-goose"; return;
     }
     if (!observedTarget.active && working && !janitor.resume
       && distance2d(janitor.position, definition.investigationPosition) <= definition.noticeRadius) {
@@ -1552,6 +2027,8 @@ export class Simulation {
       case "inspecting":
         janitor.activitySecondsRemaining = Math.max(0, janitor.activitySecondsRemaining - FIXED_STEP);
         if (janitor.activitySecondsRemaining <= 0) {
+          janitor.soakedGraceSeconds = 4.5;
+          janitor.leavingSplashPad = true;
           observedTarget.active = true;
           events.push({ type: "device-state-changed", actorId: definition.id, targetId: observedTarget.definition.id, active: true });
           this.beginReturnToTask();
@@ -1564,7 +2041,7 @@ export class Simulation {
       case "returning": {
         const target = janitor.resume?.targetEntityId ? this.entitiesById.get(janitor.resume.targetEntityId) : undefined;
         const destination = target?.position ?? definition.guardPosition;
-        if (this.moveJanitorToward(destination)) this.resumeCleanupTask();
+        if (this.moveJanitorViaGraph(destination)) this.resumeCleanupTask();
         break;
       }
       case "walking-to-trash": {
@@ -1751,9 +2228,47 @@ export class Simulation {
     const janitor = this.janitor!; const dx = destination.x - janitor.position.x; const dz = destination.z - janitor.position.z;
     const distance = Math.hypot(dx, dz); const step = speed * FIXED_STEP;
     if (distance <= step) { Object.assign(janitor.position, destination); return true; }
-    const goalX = dx / distance; const goalZ = dz / distance;
+    let goalX = dx / distance; let goalZ = dz / distance;
+    // Avoid walking through the splash pad whenever its jets are on.
+    const pad = this.entitiesById.get(janitor.definition.observedTargetId);
+    const padRadius = janitor.definition.splashPadRadius;
+    if (pad?.active && padRadius !== undefined) {
+      const avoidRadius = padRadius + 0.65;
+      const rx = janitor.position.x - pad.position.x;
+      const rz = janitor.position.z - pad.position.z;
+      const padDist = Math.hypot(rx, rz);
+      const outX = padDist > 1e-4 ? rx / padDist : 1;
+      const outZ = padDist > 1e-4 ? rz / padDist : 0;
+      const movingInward = goalX * outX + goalZ * outZ < -0.05;
+      if (padDist < avoidRadius - 0.15) {
+        // Already inside the wet pad: walk straight out toward dry paving!
+        const blendX = outX * 0.85 + goalX * 0.25;
+        const blendZ = outZ * 0.85 + goalZ * 0.25;
+        const len = Math.hypot(blendX, blendZ) || 1;
+        goalX = blendX / len; goalZ = blendZ / len;
+      } else if (padDist < avoidRadius + 0.55 && movingInward) {
+        // Skirting the outer rim of the active splash pad: wrap tangentially around it.
+        const cwX = -outZ; const cwZ = outX;
+        const ccwX = outZ; const ccwZ = -outX;
+        const cwDot = cwX * goalX + cwZ * goalZ;
+        const ccwDot = ccwX * goalX + ccwZ * goalZ;
+        if (janitor.padWrapSide === undefined || Math.abs(cwDot - ccwDot) > 0.25) {
+          janitor.padWrapSide = cwDot >= ccwDot ? 1 : -1;
+        }
+        const tanX = janitor.padWrapSide === 1 ? cwX : ccwX;
+        const tanZ = janitor.padWrapSide === 1 ? cwZ : ccwZ;
+        const pushOut = padDist < avoidRadius ? 0.35 : 0.05;
+        const wrapX = tanX + outX * pushOut;
+        const wrapZ = tanZ + outZ * pushOut;
+        const len = Math.hypot(wrapX, wrapZ) || 1;
+        goalX = wrapX / len; goalZ = wrapZ / len;
+      } else if (padDist >= avoidRadius + 0.9) {
+        janitor.padWrapSide = undefined;
+      }
+    }
     const resolve: CharacterBody["resolve"] = (current, proposed, output) => { this.rules.resolveMovement(current, proposed, output); };
-    const chasing = janitor.activity === "chasing-goose" || janitor.activity === "pursuing-tool";
+    const chasing = janitor.activity === "chasing-goose" || janitor.activity === "pursuing-tool"
+      || janitor.activity === "pursuing-cap" || janitor.activity === "fetching-wet-sign";
     const steered = steerAroundCharacters(janitor.definition.id, janitor.position, CHARACTER_RADIUS.janitor, goalX, goalZ, this.avoidance,
       { ignoreId: chasing ? (janitor.targetPlayerId ?? "goose") : undefined, goalDistance: distance, resolve });
     janitor.heading = Math.atan2(-steered.x, -steered.z);
@@ -1776,7 +2291,7 @@ export class Simulation {
         distance2d(janitor.position, waypoint) < distance2d(janitor.position, waypoints[closest]) ? index : closest, 0);
     }
     while (janitor.routeWaypointIndex < waypoints.length
-      && distance2d(janitor.position, waypoints[janitor.routeWaypointIndex]) <= 0.001) janitor.routeWaypointIndex += 1;
+      && distance2d(janitor.position, waypoints[janitor.routeWaypointIndex]) <= 0.35) janitor.routeWaypointIndex += 1;
     const waypoint = waypoints[janitor.routeWaypointIndex];
     if (waypoint) {
       if (this.moveJanitorToward(waypoint)) janitor.routeWaypointIndex += 1;

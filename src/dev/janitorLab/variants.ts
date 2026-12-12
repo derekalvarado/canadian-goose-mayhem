@@ -1,6 +1,6 @@
 import { createJanitorModel } from "../../game/JanitorModel.ts";
 import { JANITOR_CHASE, JANITOR_WALK, type WalkStyle } from "../../game/janitorGaits.ts";
-import { cycleClip, pulse, walkClip, wave, type Variant } from "./keys.ts";
+import { cycleClip, pulse, walkClip, wave, type BoneName, type Pose, type Variant, type Vec3 } from "./keys.ts";
 
 /**
  * Edit freely: the lab page hot-reloads on save. Walks are sets of knobs on
@@ -313,4 +313,269 @@ export const VARIANTS: Variant[] = [
     }, 64),
     notes: "Classic confused back-of-head scratch: slight hunch & chin dip, reaches under the back of his cap for 3 rhythmic strokes while scanning the ground.",
   },
+  ...createSlipVariants(),
 ];
+
+// --- Banana slip / falling on his butt variants (2.6s) ---
+
+type PoseBeat = { t: number; move?: Vec3; rot?: Partial<Record<BoneName, Vec3>> };
+
+function sampleBeats(p: number, beats: readonly PoseBeat[]): Pose {
+  const slipBones: readonly BoneName[] = [
+    "hips", "spine", "chest", "neck", "head",
+    "left_shoulder", "left_elbow", "left_wrist",
+    "right_shoulder", "right_elbow", "right_wrist",
+    "left_hip", "left_knee", "left_ankle",
+    "right_hip", "right_knee", "right_ankle",
+  ];
+  let a = beats[0];
+  let b = beats[beats.length - 1];
+  for (let i = 0; i < beats.length - 1; i += 1) {
+    if (p >= beats[i].t && p <= beats[i + 1].t) {
+      a = beats[i];
+      b = beats[i + 1];
+      break;
+    }
+  }
+  const span = Math.max(1e-5, b.t - a.t);
+  const u = Math.min(1, Math.max(0, (p - a.t) / span));
+  const s = u * u * (3 - 2 * u);
+  const lerp3 = (v0: Vec3 = [0, 0, 0], v1: Vec3 = [0, 0, 0]): Vec3 => [
+    v0[0] + (v1[0] - v0[0]) * s,
+    v0[1] + (v1[1] - v0[1]) * s,
+    v0[2] + (v1[2] - v0[2]) * s,
+  ];
+  const rot: Partial<Record<BoneName, Vec3>> = {};
+  for (const bone of slipBones) {
+    const v = lerp3(a.rot?.[bone], b.rot?.[bone]);
+    // Guarantee anatomical joint limits on every sampled frame.
+    if (bone.endsWith("_knee")) v[0] = Math.min(0, v[0]);
+    if (bone.endsWith("_elbow")) v[0] = Math.max(0, v[0]);
+    rot[bone] = v;
+  }
+  return { move: { hips: lerp3(a.move, b.move) }, rot };
+}
+
+function createSlipVariants(): Variant[] {
+  const classicBeats: PoseBeat[] = [
+    { t: 0.0, move: [0, 0, 0], rot: { left_shoulder: [0.05, 0, -0.14], right_shoulder: [0.05, 0, 0.14], left_elbow: [0.22, 0, 0], right_elbow: [0.22, 0, 0] } },
+    // Right boot shoots out forward, torso snaps back, arms fly high.
+    { t: 0.09, move: [0, 0.08, -0.05], rot: {
+      hips: [0.42, -0.08, 0.08], spine: [0.22, 0, 0], chest: [0.18, 0, 0], neck: [-0.25, 0, 0], head: [-0.2, 0, 0],
+      left_shoulder: [2.25, 0, -0.7], left_elbow: [0.35, 0, 0],
+      right_shoulder: [2.45, 0, 0.85], right_elbow: [0.28, 0, 0],
+      left_hip: [0.45, 0, -0.12], left_knee: [-0.45, 0, 0], left_ankle: [0.2, 0, 0],
+      right_hip: [1.65, 0, 0.18], right_knee: [-0.08, 0, 0], right_ankle: [0.45, 0, 0],
+    } },
+    // Airborne horizontal banana-slip hang: both feet high in the air.
+    { t: 0.18, move: [0, -0.1, 0.1], rot: {
+      hips: [0.85, 0.05, -0.06], spine: [0.2, 0, 0], chest: [0.15, 0, 0], neck: [-0.35, 0, 0], head: [-0.3, 0, 0],
+      left_shoulder: [2.0, 0, -1.1], left_elbow: [0.55, 0, 0],
+      right_shoulder: [1.75, 0, 1.15], right_elbow: [0.55, 0, 0],
+      left_hip: [1.15, 0.1, -0.18], left_knee: [-0.25, 0, 0], left_ankle: [0.4, 0, 0],
+      right_hip: [1.35, -0.12, 0.2], right_knee: [-0.15, 0, 0], right_ankle: [0.5, 0, 0],
+    } },
+    // Heavy THUD onto his butt on the paving, hands bracing behind.
+    { t: 0.27, move: [0, -0.68, 0.2], rot: {
+      hips: [0.24, 0, 0], spine: [0.1, 0, 0], chest: [0.06, 0, 0], neck: [-0.22, 0, 0], head: [-0.28, 0, 0],
+      left_shoulder: [-0.42, 0, -0.45], left_elbow: [0.25, 0, 0],
+      right_shoulder: [-0.42, 0, 0.45], right_elbow: [0.25, 0, 0],
+      left_hip: [1.42, 0.16, -0.16], left_knee: [-0.14, 0, 0], left_ankle: [0.35, 0, 0],
+      right_hip: [1.38, -0.16, 0.16], right_knee: [-0.16, 0, 0], right_ankle: [0.35, 0, 0],
+    } },
+    // Little cartoon butt-bounce recoil!
+    { t: 0.33, move: [0, -0.58, 0.22], rot: {
+      hips: [0.3, 0, 0], spine: [0.14, 0, 0], chest: [0.08, 0, 0], neck: [-0.12, 0, 0], head: [0.08, 0, 0],
+      left_shoulder: [-0.25, 0, -0.58], left_elbow: [0.35, 0, 0],
+      right_shoulder: [-0.25, 0, 0.58], right_elbow: [0.35, 0, 0],
+      left_hip: [1.54, 0.18, -0.18], left_knee: [-0.1, 0, 0], left_ankle: [0.45, 0, 0],
+      right_hip: [1.5, -0.18, 0.18], right_knee: [-0.12, 0, 0], right_ankle: [0.45, 0, 0],
+    } },
+    // Settled sitting on his butt, dazed head shake left + right hand rubs temple.
+    { t: 0.44, move: [0, -0.68, 0.22], rot: {
+      hips: [0.18, 0, 0], spine: [-0.1, 0, 0], chest: [-0.08, 0, 0], neck: [0.05, 0.24, 0.06], head: [-0.08, 0.4, 0.08],
+      left_shoulder: [-0.36, 0, -0.34], left_elbow: [0.22, 0, 0],
+      right_shoulder: [1.45, 0.85, 0.95], right_elbow: [1.45, 0, 0],
+      left_hip: [1.46, 0.16, -0.15], left_knee: [-0.16, 0, 0], left_ankle: [0.3, 0, 0],
+      right_hip: [1.42, -0.16, 0.15], right_knee: [-0.18, 0, 0], right_ankle: [0.3, 0, 0],
+    } },
+    // Dazed head shake right.
+    { t: 0.58, move: [0, -0.68, 0.22], rot: {
+      hips: [0.18, 0, 0], spine: [-0.12, 0, 0], chest: [-0.08, 0, 0], neck: [0.04, -0.24, -0.05], head: [-0.1, -0.38, -0.06],
+      left_shoulder: [-0.36, 0, -0.34], left_elbow: [0.22, 0, 0],
+      right_shoulder: [1.4, 0.8, 0.9], right_elbow: [1.35, 0, 0],
+      left_hip: [1.46, 0.16, -0.15], left_knee: [-0.16, 0, 0], left_ankle: [0.3, 0, 0],
+      right_hip: [1.42, -0.16, 0.15], right_knee: [-0.18, 0, 0], right_ankle: [0.3, 0, 0],
+    } },
+    // Tuck boots under into a crouch and push off to stand.
+    { t: 0.74, move: [0, -0.24, 0.08], rot: {
+      hips: [-0.08, 0, 0], spine: [-0.36, 0, 0], chest: [-0.22, 0, 0], neck: [0.26, 0, 0], head: [0.2, 0, 0],
+      left_shoulder: [0.55, 0, -0.32], left_elbow: [0.42, 0, 0],
+      right_shoulder: [0.55, 0, 0.32], right_elbow: [0.42, 0, 0],
+      left_hip: [1.1, 0, -0.08], left_knee: [-1.45, 0, 0], left_ankle: [0.35, 0, 0],
+      right_hip: [0.95, 0, 0.08], right_knee: [-1.28, 0, 0], right_ankle: [0.33, 0, 0],
+    } },
+    // Rising smoothly, knees straightening.
+    { t: 0.87, move: [0, -0.08, 0.02], rot: {
+      hips: [-0.03, 0, 0], spine: [-0.18, 0, 0], chest: [-0.1, 0, 0], neck: [0.12, 0, 0], head: [0.1, 0, 0],
+      left_shoulder: [0.22, 0, -0.22], left_elbow: [0.36, 0, 0],
+      right_shoulder: [0.22, 0, 0.22], right_elbow: [0.36, 0, 0],
+      left_hip: [0.45, 0, 0], left_knee: [-0.74, 0, 0], left_ankle: [0.29, 0, 0],
+      right_hip: [0.36, 0, 0], right_knee: [-0.62, 0, 0], right_ankle: [0.26, 0, 0],
+    } },
+    { t: 1.0, move: [0, 0, 0], rot: { left_shoulder: [0.05, 0, -0.14], right_shoulder: [0.05, 0, 0.14], left_elbow: [0.22, 0, 0], right_elbow: [0.22, 0, 0] } },
+  ];
+
+  const teeterBeats: PoseBeat[] = [
+    { t: 0.0, move: [0, 0, 0], rot: { left_shoulder: [0.05, 0, -0.14], right_shoulder: [0.05, 0, 0.14], left_elbow: [0.22, 0, 0], right_elbow: [0.22, 0, 0] } },
+    // Teeter 1: left boot slips forward, arms windmill wildly trying to save balance.
+    { t: 0.09, move: [-0.04, -0.03, -0.04], rot: {
+      hips: [0.22, 0.15, -0.14], spine: [0.14, -0.1, 0.08], chest: [0.12, -0.15, 0.1], neck: [-0.15, 0, 0], head: [-0.15, 0.1, 0],
+      left_shoulder: [1.65, 0, -0.85], left_elbow: [0.3, 0, 0],
+      right_shoulder: [-0.55, 0, 0.9], right_elbow: [0.45, 0, 0],
+      left_hip: [1.1, 0, -0.12], left_knee: [-0.18, 0, 0], left_ankle: [0.35, 0, 0],
+      right_hip: [0.12, 0, 0.1], right_knee: [-0.32, 0, 0], right_ankle: [0.2, 0, 0],
+    } },
+    // Teeter 2: pitches the opposite way, arms reverse windmill!
+    { t: 0.2, move: [0.06, -0.05, 0.02], rot: {
+      hips: [0.34, -0.18, 0.16], spine: [0.22, 0.12, -0.1], chest: [0.16, 0.16, -0.1], neck: [-0.22, 0, 0], head: [-0.2, -0.14, 0],
+      left_shoulder: [-0.5, 0, -0.95], left_elbow: [0.45, 0, 0],
+      right_shoulder: [1.95, 0, 0.95], right_elbow: [0.28, 0, 0],
+      left_hip: [0.3, 0, -0.14], left_knee: [-0.45, 0, 0], left_ankle: [0.18, 0, 0],
+      right_hip: [1.3, 0, 0.16], right_knee: [-0.14, 0, 0], right_ankle: [0.4, 0, 0],
+    } },
+    // Gives up to gravity: feet fly forward, drops straight down!
+    { t: 0.3, move: [0, -0.22, 0.12], rot: {
+      hips: [0.68, 0, 0], spine: [0.18, 0, 0], chest: [0.14, 0, 0], neck: [-0.3, 0, 0], head: [-0.25, 0, 0],
+      left_shoulder: [1.85, 0, -0.9], left_elbow: [0.45, 0, 0],
+      right_shoulder: [1.85, 0, 0.9], right_elbow: [0.45, 0, 0],
+      left_hip: [1.22, 0.12, -0.15], left_knee: [-0.2, 0, 0], left_ankle: [0.38, 0, 0],
+      right_hip: [1.22, -0.12, 0.15], right_knee: [-0.2, 0, 0], right_ankle: [0.38, 0, 0],
+    } },
+    // Plop flat onto his butt!
+    { t: 0.39, move: [0, -0.68, 0.2], rot: {
+      hips: [0.16, 0, 0], spine: [-0.08, 0, 0], chest: [-0.08, 0, 0], neck: [-0.18, 0, 0], head: [-0.22, 0, 0],
+      left_shoulder: [0.15, 0, -0.45], left_elbow: [0.6, 0, 0],
+      right_shoulder: [0.15, 0, 0.45], right_elbow: [0.6, 0, 0],
+      left_hip: [1.46, 0.14, -0.14], left_knee: [-0.16, 0, 0], left_ankle: [0.32, 0, 0],
+      right_hip: [1.46, -0.14, 0.14], right_knee: [-0.16, 0, 0], right_ankle: [0.32, 0, 0],
+    } },
+    // Slumped forward sitting grumpy, looking down at his boots with a slow sigh.
+    { t: 0.56, move: [0, -0.68, 0.2], rot: {
+      hips: [0.12, 0, 0], spine: [-0.28, 0, 0], chest: [-0.2, 0, 0], neck: [-0.14, 0.15, 0], head: [-0.26, 0.22, 0.08],
+      left_shoulder: [0.42, 0, -0.22], left_elbow: [0.75, 0, 0],
+      right_shoulder: [0.42, 0, 0.22], right_elbow: [0.75, 0, 0],
+      left_hip: [1.54, 0.12, -0.12], left_knee: [-0.22, 0, 0], left_ankle: [0.22, 0, 0],
+      right_hip: [1.54, -0.12, 0.12], right_knee: [-0.22, 0, 0], right_ankle: [0.22, 0, 0],
+    } },
+    { t: 0.68, move: [0, -0.68, 0.2], rot: {
+      hips: [0.12, 0, 0], spine: [-0.26, 0, 0], chest: [-0.18, 0, 0], neck: [-0.12, -0.18, 0], head: [-0.22, -0.25, -0.06],
+      left_shoulder: [0.4, 0, -0.22], left_elbow: [0.75, 0, 0],
+      right_shoulder: [0.4, 0, 0.22], right_elbow: [0.75, 0, 0],
+      left_hip: [1.54, 0.12, -0.12], left_knee: [-0.22, 0, 0], left_ankle: [0.22, 0, 0],
+      right_hip: [1.54, -0.12, 0.12], right_knee: [-0.22, 0, 0], right_ankle: [0.22, 0, 0],
+    } },
+    // Rock forward into a crouch & heave up.
+    { t: 0.8, move: [0, -0.22, 0.08], rot: {
+      hips: [-0.08, 0, 0], spine: [-0.36, 0, 0], chest: [-0.22, 0, 0], neck: [0.24, 0, 0], head: [0.2, 0, 0],
+      left_shoulder: [0.5, 0, -0.3], left_elbow: [0.42, 0, 0],
+      right_shoulder: [0.5, 0, 0.3], right_elbow: [0.42, 0, 0],
+      left_hip: [1.05, 0, -0.08], left_knee: [-1.38, 0, 0], left_ankle: [0.33, 0, 0],
+      right_hip: [0.92, 0, 0.08], right_knee: [-1.22, 0, 0], right_ankle: [0.3, 0, 0],
+    } },
+    { t: 0.91, move: [0, -0.07, 0.02], rot: {
+      hips: [-0.03, 0, 0], spine: [-0.16, 0, 0], chest: [-0.08, 0, 0], neck: [0.1, 0, 0], head: [0.08, 0, 0],
+      left_shoulder: [0.18, 0, -0.2], left_elbow: [0.34, 0, 0],
+      right_shoulder: [0.18, 0, 0.2], right_elbow: [0.34, 0, 0],
+      left_hip: [0.38, 0, 0], left_knee: [-0.66, 0, 0], left_ankle: [0.28, 0, 0],
+      right_hip: [0.3, 0, 0], right_knee: [-0.54, 0, 0], right_ankle: [0.24, 0, 0],
+    } },
+    { t: 1.0, move: [0, 0, 0], rot: { left_shoulder: [0.05, 0, -0.14], right_shoulder: [0.05, 0, 0.14], left_elbow: [0.22, 0, 0], right_elbow: [0.22, 0, 0] } },
+  ];
+
+  const pratfallBeats: PoseBeat[] = [
+    { t: 0.0, move: [0, 0, 0], rot: { left_shoulder: [0.05, 0, -0.14], right_shoulder: [0.05, 0, 0.14], left_elbow: [0.22, 0, 0], right_elbow: [0.22, 0, 0] } },
+    // Explosive snappy kick-out + sideways twist like a starfish!
+    { t: 0.08, move: [0.05, 0.16, -0.02], rot: {
+      hips: [0.62, -0.35, 0.18], spine: [0.24, 0.18, -0.1], chest: [0.18, 0.2, -0.1], neck: [-0.28, 0, 0], head: [-0.22, -0.18, 0],
+      left_shoulder: [1.55, 0, -1.25], left_elbow: [0.2, 0, 0],
+      right_shoulder: [2.35, 0, 1.1], right_elbow: [0.18, 0, 0],
+      left_hip: [0.85, 0.1, -0.24], left_knee: [-0.22, 0, 0], left_ankle: [0.35, 0, 0],
+      right_hip: [1.85, -0.18, 0.28], right_knee: [-0.06, 0, 0], right_ankle: [0.55, 0, 0],
+    } },
+    // Hard landing straight onto his butt with legs flying wide.
+    { t: 0.19, move: [0.04, -0.68, 0.24], rot: {
+      hips: [0.34, -0.22, 0.06], spine: [0.2, 0.1, 0], chest: [0.14, 0.08, 0], neck: [-0.25, 0, 0], head: [-0.32, 0.12, 0],
+      left_shoulder: [-0.52, 0, -0.45], left_elbow: [0.2, 0, 0],
+      right_shoulder: [-0.48, 0, 0.48], right_elbow: [0.2, 0, 0],
+      left_hip: [1.46, 0.22, -0.24], left_knee: [-0.12, 0, 0], left_ankle: [0.42, 0, 0],
+      right_hip: [1.44, -0.22, 0.26], right_knee: [-0.12, 0, 0], right_ankle: [0.42, 0, 0],
+    } },
+    // Big cartoon bounce up!
+    { t: 0.26, move: [0.03, -0.52, 0.26], rot: {
+      hips: [0.42, -0.16, -0.04], spine: [0.24, 0.08, 0], chest: [0.16, 0.06, 0], neck: [-0.1, 0, 0], head: [0.12, -0.08, 0],
+      left_shoulder: [-0.22, 0, -0.72], left_elbow: [0.35, 0, 0],
+      right_shoulder: [-0.22, 0, 0.72], right_elbow: [0.35, 0, 0],
+      left_hip: [1.65, 0.26, -0.28], left_knee: [-0.1, 0, 0], left_ankle: [0.5, 0, 0],
+      right_hip: [1.62, -0.26, 0.28], right_knee: [-0.1, 0, 0], right_ankle: [0.5, 0, 0],
+    } },
+    // Second thump, leaning back on both palms staring wide-eyed.
+    { t: 0.35, move: [0.02, -0.68, 0.24], rot: {
+      hips: [0.28, -0.1, 0], spine: [0.16, 0.05, 0], chest: [0.12, 0.05, 0], neck: [-0.18, 0.22, 0], head: [-0.18, 0.32, 0.08],
+      left_shoulder: [-0.52, 0, -0.34], left_elbow: [0.18, 0, 0],
+      right_shoulder: [-0.52, 0, 0.34], right_elbow: [0.18, 0, 0],
+      left_hip: [1.42, 0.22, -0.22], left_knee: [-0.14, 0, 0], left_ankle: [0.35, 0, 0],
+      right_hip: [1.42, -0.22, 0.22], right_knee: [-0.14, 0, 0], right_ankle: [0.35, 0, 0],
+    } },
+    { t: 0.58, move: [0, -0.68, 0.24], rot: {
+      hips: [0.24, 0, 0], spine: [0.12, 0, 0], chest: [0.08, 0, 0], neck: [-0.14, -0.26, 0], head: [-0.14, -0.36, -0.08],
+      left_shoulder: [-0.5, 0, -0.34], left_elbow: [0.2, 0, 0],
+      right_shoulder: [-0.5, 0, 0.34], right_elbow: [0.2, 0, 0],
+      left_hip: [1.42, 0.2, -0.2], left_knee: [-0.14, 0, 0], left_ankle: [0.32, 0, 0],
+      right_hip: [1.42, -0.2, 0.2], right_knee: [-0.14, 0, 0], right_ankle: [0.32, 0, 0],
+    } },
+    // Snappy scramble back up!
+    { t: 0.75, move: [0, -0.24, 0.08], rot: {
+      hips: [-0.08, 0, 0], spine: [-0.38, 0, 0], chest: [-0.22, 0, 0], neck: [0.26, 0, 0], head: [0.2, 0, 0],
+      left_shoulder: [0.62, 0, -0.34], left_elbow: [0.45, 0, 0],
+      right_shoulder: [0.62, 0, 0.34], right_elbow: [0.45, 0, 0],
+      left_hip: [1.1, 0, -0.1], left_knee: [-1.42, 0, 0], left_ankle: [0.34, 0, 0],
+      right_hip: [0.96, 0, 0.1], right_knee: [-1.26, 0, 0], right_ankle: [0.32, 0, 0],
+    } },
+    { t: 0.89, move: [0, -0.06, 0.02], rot: {
+      hips: [-0.03, 0, 0], spine: [-0.16, 0, 0], chest: [-0.08, 0, 0], neck: [0.1, 0, 0], head: [0.08, 0, 0],
+      left_shoulder: [0.2, 0, -0.22], left_elbow: [0.34, 0, 0],
+      right_shoulder: [0.2, 0, 0.22], right_elbow: [0.34, 0, 0],
+      left_hip: [0.36, 0, 0], left_knee: [-0.64, 0, 0], left_ankle: [0.28, 0, 0],
+      right_hip: [0.28, 0, 0], right_knee: [-0.52, 0, 0], right_ankle: [0.24, 0, 0],
+    } },
+    { t: 1.0, move: [0, 0, 0], rot: { left_shoulder: [0.05, 0, -0.14], right_shoulder: [0.05, 0, 0.14], left_elbow: [0.22, 0, 0], right_elbow: [0.22, 0, 0] } },
+  ];
+
+  return [
+    {
+      name: "In game: slip",
+      group: "slip",
+      clip: inGame("slip"),
+      notes: "Shipped realistic banana slip: front boot slides out, back knee buckles under gravity, heavy butt landing with palms catching behind, dazed head rub, asymmetric push-off back up.",
+    },
+    {
+      name: "A — Classic banana slip",
+      group: "slip",
+      clip: cycleClip("slip-classic", 2.6, (p) => sampleBeats(p, classicBeats), 78),
+      notes: "Right boot kicks straight up, airborne hang, heavy butt thud + little bounce, dazed head shake rubbing his head, then pushes back up.",
+    },
+    {
+      name: "B — Comical teeter & plop",
+      group: "slip",
+      clip: cycleClip("slip-teeter", 2.6, (p) => sampleBeats(p, teeterBeats), 78),
+      notes: "Half-second balance wobble with windmilling arms before both feet fly out, plops flat on his backside, slumps forward sighing, then heaves up.",
+    },
+    {
+      name: "C — Big pratfall & bounce",
+      group: "slip",
+      clip: cycleClip("slip-pratfall", 2.6, (p) => sampleBeats(p, pratfallBeats), 78),
+      notes: "Snappy sideways kick-out like a starfish, big cartoon butt-bounce landing leaning back on both palms, wide-eyed head shake, snappy scramble up.",
+    },
+  ];
+}

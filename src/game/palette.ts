@@ -682,6 +682,18 @@ export const PALETTE = {
     boxTan: 0xc99c63,
     boxRed: 0xc4564b,
   },
+  /** Janitor prank props: banana peel and yellow A-frame wet floor caution sign. */
+  banana: {
+    yellow: 0xe8c43a,
+    yellowShade: 0xcfa326,
+    inner: 0xf4ebd0,
+    tip: 0x4d3726,
+  },
+  wetFloorSign: {
+    yellow: 0xeac22f,
+    yellowShade: 0xd1a41e,
+    ink: 0x242827,
+  },
   atmosphere: {
     sky: 0xa9b9ae,
     fog: 0x829b86,

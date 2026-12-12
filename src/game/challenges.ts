@@ -1,4 +1,4 @@
-import type { WorldSnapshot } from "./simulation/Simulation.ts";
+import { JANITOR_BAG_SPILLED_FACT_ID, JANITOR_CAP_STOLEN_FACT_ID, JANITOR_SLIPPED_FACT_ID, JANITOR_SOAKED_FACT_ID, JANITOR_WET_SIGN_FACT_ID, type WorldSnapshot } from "./simulation/Simulation.ts";
 import type { ObjectiveDefinition } from "./simulation/Objectives.ts";
 import { SPILLED_DRINK_FACT_ID } from "./simulation/cafeCrew.ts";
 import { GALLERY_BELL_ANSWERED_FACT_ID, GALLERY_CRITIC_FOOLED_FACT_ID, GALLERY_MASTERPIECE_BROKEN_FACT_ID, GALLERY_REDECORATED_FACT_ID } from "./simulation/galleryCrew.ts";
@@ -30,6 +30,13 @@ export const GUITAR_TASK_IDS = {
   steal: "oldtown.steal-guitar",
   hide: "oldtown.hide-guitar",
   twang: "oldtown.guitar-twang",
+} as const;
+export const JANITOR_TASK_IDS = {
+  soak: "oldtown.soak-janitor",
+  spillBag: "oldtown.spill-trash-bag",
+  stealCap: "oldtown.steal-janitor-cap",
+  bananaSlip: "oldtown.banana-slip",
+  wetFloorSign: "oldtown.wet-floor-sign",
 } as const;
 export const GALLERY_TASK_IDS = {
   modernArt: "gallery.modern-art",
@@ -79,6 +86,16 @@ export const VILLAGE_TASKS: readonly ObjectiveDefinition<WorldSnapshot>[] = [
     isSatisfied: (world) => world.durableFacts.includes(GUITAR_TWANG_FACT_ID) },
   { id: GUITAR_TASK_IDS.hide, areaId: CENTRAL_PLAZA_AREA_ID, description: "Stash the guitar",
     isSatisfied: (world) => world.durableFacts.includes(GUITAR_HIDDEN_FACT_ID) },
+  { id: JANITOR_TASK_IDS.soak, areaId: CENTRAL_PLAZA_AREA_ID, description: "Get the janitor wet",
+    isSatisfied: (world) => world.durableFacts.includes(JANITOR_SOAKED_FACT_ID) },
+  { id: JANITOR_TASK_IDS.spillBag, areaId: CENTRAL_PLAZA_AREA_ID, description: "Spill the janitor's trash bag",
+    isSatisfied: (world) => world.durableFacts.includes(JANITOR_BAG_SPILLED_FACT_ID) },
+  { id: JANITOR_TASK_IDS.stealCap, areaId: CENTRAL_PLAZA_AREA_ID, description: "Steal the janitor's cap",
+    isSatisfied: (world) => world.durableFacts.includes(JANITOR_CAP_STOLEN_FACT_ID) || heldByAnyGoose(world, "janitor-cap") },
+  { id: JANITOR_TASK_IDS.bananaSlip, areaId: CENTRAL_PLAZA_AREA_ID, description: "Make the janitor slip on a banana",
+    isSatisfied: (world) => world.durableFacts.includes(JANITOR_SLIPPED_FACT_ID) },
+  { id: JANITOR_TASK_IDS.wetFloorSign, areaId: CENTRAL_PLAZA_AREA_ID, description: "Make the janitor put out a wet floor sign",
+    isSatisfied: (world) => world.durableFacts.includes(JANITOR_WET_SIGN_FACT_ID) },
   { id: GALLERY_TASK_IDS.modernArt, areaId: TRIMBLE_GALLERY_AREA_ID, description: "Make modern art",
     isSatisfied: hasModernArtOnPedestal },
   { id: GALLERY_TASK_IDS.breakRule, areaId: TRIMBLE_GALLERY_AREA_ID, description: "Break the one rule",

@@ -26,7 +26,7 @@ test("exported janitor is broom-free, grounded, and has valid weighted joints an
   assert.ok(bounds.max.y > 2.5 && bounds.max.y < 2.65);
   assert.ok(bounds.max.x - bounds.min.x < 1.45);
   gltf.scene.traverse((object) => assert.doesNotMatch(object.name, /broom/i));
-  assert.deepEqual(gltf.animations.map((clip) => clip.name).sort(), ["chase", "idle", "inspect", "look", "scratch", "shoo", "walk"]);
+  assert.deepEqual(gltf.animations.map((clip) => clip.name).sort(), ["chase", "idle", "inspect", "look", "scratch", "shoo", "slip", "walk"]);
   for (const side of ["left", "right"]) {
     assert.equal(gltf.scene.getObjectByName(`${side}_hand_socket`)?.parent?.name, `${side}_wrist`);
   }
@@ -127,4 +127,19 @@ test("janitor stomps when chasing or recovering a stolen tool, and walks otherwi
   assert.equal(view.activeClip, "chase");
   view.setActivity("retrieving-tool");
   assert.equal(view.activeClip, "walk");
+  view.setActivity("slipping");
+  assert.equal(view.activeClip, "slip");
+});
+
+test("head-scratch clip uses the janitor's free left hand so his right tool hand stays down", async () => {
+  const source = await loadJanitor();
+  const view = new JanitorView(async () => source);
+  await view.ready;
+  view.playAnimation("scratch", 0);
+  view.update(0.5);
+  view.updateMatrixWorld(true);
+  const leftY = view.getHandSocket("left")!.getWorldPosition(new THREE.Vector3()).y;
+  const rightY = view.getHandSocket("right")!.getWorldPosition(new THREE.Vector3()).y;
+  assert.ok(leftY > 2.1, `expected left hand raised to head, got y=${leftY}`);
+  assert.ok(rightY < 1.2, `expected right tool hand kept down, got y=${rightY}`);
 });
